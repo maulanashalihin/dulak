@@ -12,3 +12,4 @@ data/uploads/
 *.png
 .dulak/
 .llm-wiki/meta/
+coverage/

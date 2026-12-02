@@ -3,6 +3,7 @@
 The Banjar word for *bored* — a deliberately boring full-stack starter.
 
 [![CI](https://github.com/maulanashalihin/dulak/actions/workflows/ci.yml/badge.svg)](https://github.com/maulanashalihin/dulak/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/maulanashalihin/dulak/graph/badge.svg)](https://codecov.io/gh/maulanashalihin/dulak)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Bun](https://img.shields.io/badge/runtime-Bun_1.4-black?logo=bun&logoColor=white)](https://bun.sh)
 [![Website](https://img.shields.io/badge/website-dulak.pages.dev-059669?style=flat&logo=astro&logoColor=white&labelColor=%230d1117)](https://dulak.pages.dev)

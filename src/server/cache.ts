@@ -79,7 +79,7 @@ export const stripSpaParam = async (c: Context<AppEnv>, next: Next) => {
 		let pathname: string;
 		let search: string;
 		try {
-			const url = new URL(c.req.url);
+			const url = new URL(c.req.url, "http://localhost");
 			url.searchParams.delete("_spa");
 			url.searchParams.delete("v");
 			pathname = url.pathname;
