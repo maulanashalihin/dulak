@@ -1,0 +1,7 @@
+[test]
+# Server coverage only. src/client render bodies are not executed by
+# bun:test by design (auth pages skip SSR and ship an empty shell, see
+# tests/app.test.ts "skips SSR for authenticated routes"), so including
+# them drags the number without measuring anything. Client correctness
+# is guarded by `bun run typecheck` + browser E2E instead.
+coveragePathIgnorePatterns = ["src/client/**"]
