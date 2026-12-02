@@ -54,7 +54,7 @@ export function rateLimit(opts: RateLimitOptions) {
 	return async (c: Context<AppEnv>, next: Next) => {
 		// Path filter — only enforce for the configured paths (see RateLimitOptions).
 		if (opts.paths) {
-			const pathname = new URL(c.req.url).pathname;
+			const pathname = c.req.path;
 			if (!opts.paths.includes(pathname)) return next();
 		}
 		const now = Date.now();

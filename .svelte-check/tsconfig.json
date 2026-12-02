@@ -1,0 +1,38 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDirs": [
+      "..",
+      "svelte"
+    ],
+    "allowArbitraryExtensions": true,
+    "noEmit": true,
+    "incremental": false,
+    "tsBuildInfoFile": "tsbuildinfo.json"
+  },
+  "files": [
+    "../node_modules/svelte-check/dist/src/svelte-shims-v4.d.ts",
+    "../node_modules/svelte-check/dist/src/svelte-jsx-v4.d.ts"
+  ],
+  "include": [
+    "../src",
+    "../scripts",
+    "svelte/src",
+    "svelte/scripts"
+  ],
+  "exclude": [
+    "../src/client/components/AuthLayout.svelte",
+    "../src/client/components/Brand.svelte",
+    "../src/client/components/Field.svelte",
+    "../src/client/components/Layout.svelte",
+    "../src/client/pages/Admin.svelte",
+    "../src/client/pages/Dashboard.svelte",
+    "../src/client/pages/ForgotPassword.svelte",
+    "../src/client/pages/Home.svelte",
+    "../src/client/pages/Login.svelte",
+    "../src/client/pages/NotFound.svelte",
+    "../src/client/pages/Profile.svelte",
+    "../src/client/pages/Register.svelte",
+    "../src/client/pages/ResetPassword.svelte"
+  ]
+}
