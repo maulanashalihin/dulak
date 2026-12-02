@@ -13,3 +13,6 @@ data/uploads/
 .dulak/
 .llm-wiki/meta/
 coverage/
+# svelte-check cache (created when switching worktrees across templates)
+.svelte-check/
+.svelte-css-cache/
