@@ -15,7 +15,6 @@ import { randomBytes } from "node:crypto";
 import { writeSync } from "node:fs";
 import type { Context, Next } from "hono";
 import type { AppEnv } from "./inertia-middleware";
-import { safeUrl } from "./url";
 
 const FLUSH_INTERVAL_MS = 50;
 const SILENT_PATHS = [/^\/health$/, /^\/metrics$/, /^\/assets\//];
@@ -47,7 +46,7 @@ process.on("exit", () => {
 export const requestLogger = async (c: Context<AppEnv>, next: Next) => {
 	const requestId = randomBytes(6).toString("hex");
 	const start = performance.now();
-	const { pathname } = safeUrl(c.req.url);
+	const pathname = c.req.path;
 	const method = c.req.method;
 	c.set("requestId", requestId);
 
@@ -73,7 +72,7 @@ export const requestLogger = async (c: Context<AppEnv>, next: Next) => {
 };
 
 export function logError(c: Context<AppEnv>, error: unknown): void {
-	const { pathname } = safeUrl(c.req.url);
+	const pathname = c.req.path;
 	const requestId = c.get("requestId") || "-";
 	const line = JSON.stringify({
 		ts: new Date().toISOString(),

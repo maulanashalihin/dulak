@@ -15,3 +15,4 @@ data/uploads/
 .svelte-css-cache/
 .svelte-check/
 site/.astro/
+coverage/

@@ -42,7 +42,7 @@
   "dependencies": {
     "@inertiajs/svelte": "^3.8.0",
     "@sinclair/typebox": "^0.34.52",
-    "hono": "^4.13.13",
+    "hono": "^4.13.23",
     "svelte": "^5.57.1"
   },
   "devDependencies": {

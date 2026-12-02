@@ -29,7 +29,6 @@ import {
 } from "./routes/profile.routes";
 import { uploadsRoutes } from "./routes/uploads.routes";
 import { checkOrigin } from "./security";
-import { safeUrl } from "./url";
 import { stripSpaParam } from "./cache";
 import { ValidationFailed } from "./validation";
 import type { Context } from "hono";
@@ -108,7 +107,7 @@ export function createApp(assets: InertiaAssets) {
 	app.use(async (c, next) => {
 		await next();
 		const nonce = c.get("cspNonce");
-		const isUploads = UPLOADS_RE.test(safeUrl(c.req.url).pathname);
+		const isUploads = UPLOADS_RE.test(c.req.path);
 		const csp = [
 			`default-src 'self'`,
 			isUploads
@@ -129,7 +128,7 @@ export function createApp(assets: InertiaAssets) {
 	app.use(async (c, next) => {
 		const start = performance.now();
 		await next();
-		const pathname = safeUrl(c.req.url).pathname;
+		const pathname = c.req.path;
 		if (pathname !== "/metrics") {
 			recordRequest(
 				c.req.method,
@@ -150,7 +149,7 @@ export function createApp(assets: InertiaAssets) {
 	});
 	const EXEMPT_PREFIXES = ["/assets/", "/.well-known/"] as const;
 	app.use((c, next) => {
-		const pathname = safeUrl(c.req.url).pathname;
+		const pathname = c.req.path;
 		if (
 			pathname === "/health" ||
 			pathname === "/metrics" ||
@@ -166,7 +165,7 @@ export function createApp(assets: InertiaAssets) {
 
 	app.onError(async (err, c) => {
 		logError(c, err);
-		const pathname = safeUrl(c.req.url).pathname;
+		const pathname = c.req.path;
 
 		if (err instanceof HTTPException) return err.getResponse();
 
@@ -194,7 +193,7 @@ export function createApp(assets: InertiaAssets) {
 	});
 
 	app.notFound((c) => {
-		const pathname = safeUrl(c.req.url).pathname;
+		const pathname = c.req.path;
 		// Unmatched /uploads routes (e.g. PUT) stay JSON, not Inertia pages.
 		if (isUploadsPath(pathname)) {
 			return c.json({ error: "Not found" }, 404);
