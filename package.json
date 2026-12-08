@@ -43,7 +43,7 @@
     "@inertiajs/vue3": "^3.8.0",
     "@sinclair/typebox": "^0.34.52",
     "@vue/server-renderer": "^3.5.43",
-    "hono": "^4.13.23",
+    "hono": "^5.0.0",
     "vue": "^3.5.43"
   },
   "devDependencies": {

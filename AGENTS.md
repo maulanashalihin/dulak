@@ -8,7 +8,7 @@ contributions broke the architecture by inventing their own layout.
 ## Stack
 
 - **Bun >= 1.4** — runtime, bundler, and test runner.
-- **Hono 4.x** (HTTP). Stable, runtime-agnostic; served via `Bun.serve` with
+- **Hono 5.x** (HTTP). Stable, runtime-agnostic; served via `Bun.serve` with
   `app.fetch` (Bun hands the server to fetch as its 2nd arg → `c.env`).
 - **bun:sqlite** — synchronous, zero-ORM. Schema lives in `migrations/`
   (versioned SQL applied at startup, see `migrations.ts`).
