@@ -58,7 +58,7 @@ choice favors the next maintainer — human or AI agent — over cleverness:
   (Redis-backed rate limiting for horizontal scaling, CDN, observability) is
   a deliberate swap point. The product is yours to add by following the
   conventions.
-- **Boring versions, current versions.** Hono 4.x (stable, runtime-agnostic),
+- **Boring versions, current versions.** Hono 5.x (stable, runtime-agnostic),
   Bun 1.4+. Upgrades are deliberate decisions, not defaults.
 - **Correctness over cleverness.** Synchronous, explicitly typed,
   parameterized queries, fail-fast config, documented decisions (see
