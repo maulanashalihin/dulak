@@ -85,7 +85,7 @@ it, and not be afraid of breaking it.
 - **Boring versions, pinned, not chased.** A starter gets forked and
   maintained for years — its dependencies decide how much forced
   maintenance lands on the fork owner. "Current" does not mean "always
-  the latest": Dulak pins specific stable versions (Hono 4.x, Bun 1.4+,
+  the latest": Dulak pins specific stable versions (Hono 5.x, Bun 1.4+,
   Inertia v3) and upgrades only when there is a concrete reason. A pinned
   version is a resting point, not a moving target that drags every fork
   into an upgrade cycle.
