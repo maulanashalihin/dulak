@@ -13,14 +13,14 @@
    * - Mobile is a drawer sheet (18rem) with backdrop; selecting a route
    *   closes it. Slide uses the CSS `translate` property (Tailwind v4
    *   translate utilities) on the drawer easing — see `.beui-sidebar`.
-   * - Search opens a `CommandPalette` (⌘K); flash messages are inline
-   *   `Alert`s (upstream shows toasts — intentional deviation, see skill).
+   * - Search opens a `CommandPalette` (⌘K); server flash messages become
+   *   toasts in the simplified `ToastStack` (see skill), and the header
+   *   bell fires the same demo info toast as dulak-beui.
    */
   import { Link, router, usePage } from '@inertiajs/svelte'
   import { onMount, type Snippet } from 'svelte'
   import type { Role, SharedPageProps } from '../../shared/types'
   import Brand from './Brand.svelte'
-  import Alert from './ui/Alert.svelte'
   import Avatar from './ui/Avatar.svelte'
   import Button from './ui/Button.svelte'
   import ButtonLink from './ui/ButtonLink.svelte'
@@ -29,6 +29,8 @@
   import CommandPalette, { type CommandItem } from './ui/CommandPalette.svelte'
   import DropdownMenu from './ui/DropdownMenu.svelte'
   import ThemeToggle from './ui/ThemeToggle.svelte'
+  import ToastStack from './ui/ToastStack.svelte'
+  import { useToastStack } from './ui/use-toast-stack.svelte'
   import { MENU_ITEM_CLASS } from './ui/menu'
 
   let { children }: { children?: Snippet } = $props()
@@ -36,6 +38,41 @@
   const page = usePage<SharedPageProps>()
   const user = $derived(page.props.auth.user)
   const flash = $derived(page.flash)
+
+  const {
+    toasts: toastList,
+    showToast,
+    dismissToast,
+    pause: pauseToast,
+    resume: resumeToast,
+  } = useToastStack({ defaultDuration: 4200, limit: 5 })
+  let flashed = $state('')
+
+  // Server flash → toast stack (once per flash payload), mirroring dulak-beui.
+  $effect(() => {
+    const f = flash
+    const key = `${f?.success ?? ''}|${f?.error ?? ''}`
+    if (!key || key === '|' || flashed === key) return
+    flashed = key
+    if (f?.success) {
+      showToast({ status: 'success', title: 'Done', description: String(f.success) })
+    }
+    if (f?.error) {
+      showToast({
+        status: 'error',
+        title: 'Something went wrong',
+        description: String(f.error),
+      })
+    }
+  })
+
+  function notify() {
+    showToast({
+      status: 'info',
+      title: 'No new notifications',
+      description: "You're all caught up.",
+    })
+  }
   const url = $derived(page.url)
 
   type NavIcon = 'dashboard' | 'profile' | 'admin'
@@ -573,6 +610,28 @@
           </kbd>
         </button>
 
+        <Button
+          variant="secondary"
+          size="icon"
+          class="rounded-full"
+          aria-label="Notifications"
+          onclick={notify}
+        >
+          <svg
+            class="size-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </svg>
+        </Button>
+
         <ThemeToggle
           bind:modelValue={theme}
           variant="circle"
@@ -593,16 +652,6 @@
     </header>
 
     <div class="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6 sm:py-7">
-      {#if flash?.success}
-        <Alert variant="success" dismissible class="mb-4">
-          {String(flash.success)}
-        </Alert>
-      {/if}
-      {#if flash?.error}
-        <Alert variant="destructive" dismissible class="mb-4">
-          {String(flash.error)}
-        </Alert>
-      {/if}
       {@render children?.()}
     </div>
 
@@ -613,6 +662,13 @@
       <span>Bun · Hono · bun:sqlite · Inertia v3</span>
     </footer>
   </div>
+
+  <ToastStack
+    toasts={toastList}
+    ondismiss={dismissToast}
+    onpause={pauseToast}
+    onresume={resumeToast}
+  />
 
   <CommandPalette bind:open={paletteOpen} items={paletteItems} />
 </div>
