@@ -1,19 +1,26 @@
 ---
 const endpoints = [
-  { chip: "health", label: "GET /health", sub: "Machine baseline — DB ping", dec: 0, dulak: 37, go: 39, rust: 93 },
-  { chip: "SSR home", label: "GET / — SSR home", sub: "Full SSR render + userCount query", dec: 0, dulak: 37, go: 41, rust: 93 },
-  { chip: "login", label: "GET /login — SSR form", sub: "Public page — pays react-dom/server render", dec: 0, dulak: 49, go: 41, rust: 93 },
-  { chip: "authed page", label: "GET /dashboard — authed page", sub: "Cookie session · userCount + 5 recent users + SSR", dec: 0, dulak: 45, go: 34, rust: 55 },
-  { chip: "logout", label: "POST /logout", sub: "Session delete + redirect", dec: 0, dulak: 46, go: 50, rust: 77 },
-  { chip: "static", label: "GET /assets/* — static", sub: "Content-hashed CSS via Bun.build (15.6KB vs 472B rivals)", dec: 0, dulak: 33, go: 86, rust: 76 },
-  { chip: "JSON read", label: "GET /bench/notes", sub: "JSON read · identical semantics on all three", dec: 0, dulak: 41, go: 81, rust: 80 },
-  { chip: "INSERT", label: "POST /bench/notes — INSERT", sub: "Count-verified · identical semantics — Dulak fastest", dec: 1, dulak: 21.9, go: 8.0, rust: 18.1 },
+  { chip: "health", label: "GET /health", sub: "Machine baseline — framework ping on all six", dec: 0, dulak: 37, go: 39, rust: 93, lgo: 17.7, lrust: 14.1, lphp: 7.4 },
+  { chip: "SSR home", label: "GET / — home", sub: "Dulak + fondasi SSR renders · Laravel CSR shells (no SSR server)", dec: 0, dulak: 37, go: 41, rust: 93, lgo: 17.7, lrust: 10.6, lphp: 2.6 },
+  { chip: "login", label: "GET /login", sub: "Dulak + fondasi SSR forms · Laravel CSR shells", dec: 0, dulak: 49, go: 41, rust: 93, lgo: 15.2, lrust: 13.2, lphp: 2.8 },
+  { chip: "authed page", label: "GET authed page", sub: "Cookie session + render · SQLite (top) vs Postgres (bottom)", dec: 0, dulak: 45, go: 34, rust: 55, lgo: 7.0, lrust: 6.7, lphp: 2.8 },
+  { chip: "logout", label: "POST /logout", sub: "Session delete + redirect on all six", dec: 0, dulak: 46, go: 50, rust: 77, lgo: 8.4, lrust: 7.3, lphp: 4.4 },
+  { chip: "static", label: "GET static asset", sub: "Hashed CSS · payloads differ per stack (472B–92KB)", dec: 0, dulak: 33, go: 86, rust: 76, lgo: 72.2, lrust: 28.2, lphp: 5.7 },
+  { chip: "JSON read", label: "GET bench posts (JSON)", sub: "JSON read, newest 10 · identical semantics within each bench", dec: 0, dulak: 41, go: 81, rust: 80, lgo: 36.9, lrust: 54.8, lphp: 7.0 },
+  { chip: "INSERT", label: "POST bench posts — INSERT", sub: "Count-verified · laravel-rust leads overall, Dulak leads SQLite starters", dec: 1, dulak: 21.9, go: 8.0, rust: 18.1, lgo: 23.2, lrust: 30.5, lphp: 6.4 },
 ];
 
-const NAMES: Record<string, string> = { dulak: "Dulak", go: "fondasi-go", rust: "fondasi-rust" };
-const fmt = (v: number, dec: number) => (dec ? v.toFixed(1) : String(Math.round(v)));
+const NAMES: Record<string, string> = {
+  dulak: "Dulak", go: "fondasi-go", rust: "fondasi-rust",
+  lgo: "laravel-go", lrust: "laravel-rust", lphp: "Laravel (PHP)",
+};
+const GROUPS = [
+  { label: "SQLite starters", keys: ["dulak", "go", "rust"] },
+  { label: "Laravel · Postgres", keys: ["lgo", "lrust", "lphp"] },
+] as const;
+const fmt = (v: number, dec: number) => (dec || !Number.isInteger(v) ? v.toFixed(1) : String(Math.round(v)));
 const first = endpoints[0]!;
-const maxFirst = Math.max(first.dulak, first.go, first.rust);
+const maxFirst = Math.max(first.dulak, first.go, first.rust, first.lgo, first.lrust, first.lphp);
 const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof typeof first] as number) > (first[a as keyof typeof first] as number) ? k : a, "dulak");
 ---
 
@@ -30,6 +37,9 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
         <span class="dl-bench-key"><span class="dl-bench-dot dot-dulak"></span>Dulak</span>
         <span class="dl-bench-key"><span class="dl-bench-dot dot-go"></span>fondasi-go</span>
         <span class="dl-bench-key"><span class="dl-bench-dot dot-rust"></span>fondasi-rust</span>
+        <span class="dl-bench-key"><span class="dl-bench-dot dot-lgo"></span>laravel-go</span>
+        <span class="dl-bench-key"><span class="dl-bench-dot dot-lrust"></span>laravel-rust</span>
+        <span class="dl-bench-key"><span class="dl-bench-dot dot-lphp"></span>Laravel (PHP)</span>
       </div>
       <span class="dl-bench-lead" data-lead><span class="dl-bench-dot dot-rust"></span><span data-lead-text>{NAMES[winnerFirst]} leads</span></span>
     </div>
@@ -42,18 +52,23 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
       <span class="dl-bench-counter" data-counter>01 / 08</span>
     </div>
 
-    {(["dulak", "go", "rust"] as const).map((key) => (
-      <div class={`dl-bench-row row-${key}`}>
-        <span class="dl-bench-name">{NAMES[key]}</span>
-        <div class="dl-bench-track">
-          <div
-            class="dl-bench-fill"
-            data-fill={key}
-            style={`width:${Math.max(4, ((first[key] as number) / maxFirst) * 100)}%`}
-          ></div>
-        </div>
-        <span class="dl-bench-value"><span data-value={key}>{fmt(first[key] as number, first.dec)}</span><span class="dl-bench-unit">k rps</span></span>
-      </div>
+    {GROUPS.map((g, gi) => (
+      <>
+        <div class={`dl-bench-group-label${gi === 0 ? " first" : ""}`}>{g.label}</div>
+        {g.keys.map((key) => (
+          <div class={`dl-bench-row row-${key}`}>
+            <span class="dl-bench-name">{NAMES[key]}</span>
+            <div class="dl-bench-track">
+              <div
+                class="dl-bench-fill"
+                data-fill={key}
+                style={`width:${Math.max(4, ((first[key] as number) / maxFirst) * 100)}%`}
+              ></div>
+            </div>
+            <span class="dl-bench-value"><span data-value={key}>{fmt(first[key] as number, first.dec)}</span><span class="dl-bench-unit">k rps</span></span>
+          </div>
+        ))}
+      </>
     ))}
 
     <div class="dl-bench-chips" role="group" aria-label="Benchmark endpoint">
@@ -70,9 +85,13 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   </div>
 
   <p class="dl-bench-note rv">
-    The one workload with identical semantics — writes — separates the stacks: Dulak <strong>21.9k inserts/s</strong>
-    (count-verified), Rust 18.1k, Go 8.0k. Dulak re-runs swung ±30% under macOS background load — read deltas, not absolutes.
-    <a href="https://fondasi.dev/benchmarks/" target="_blank" rel="noreferrer">Methodology &amp; full tables →</a>
+    Two benches, same box, same day, same <code>wrk</code> run (Dec 13, 2026): the SQLite starters on top,
+    the Laravel ports on Postgres below. Dulak's home/login rows are SSR renders where Laravel serves CSR
+    shells — read page rows as page cost. Dulak beats every Laravel port on pages and JSON reads;
+    laravel-rust leads writes overall (30.5k/s), Dulak leads the SQLite starters (21.9k/s). Writes are
+    count-verified on both benches.
+    <a href="https://fondasi.dev/benchmarks/" target="_blank" rel="noreferrer">SQLite starters →</a>{" "}
+    <a href="https://fondasi.dev/laravel-benchmark" target="_blank" rel="noreferrer">Laravel bench →</a>
   </p>
 </section>
 
@@ -80,7 +99,8 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   const panel = document.getElementById("dl-bench-panel");
   if (panel) {
     const DWELL = 3200;
-    const NAMES = { dulak: "Dulak", go: "fondasi-go", rust: "fondasi-rust" };
+    const NAMES = { dulak: "Dulak", go: "fondasi-go", rust: "fondasi-rust", lgo: "laravel-go", lrust: "laravel-rust", lphp: "Laravel (PHP)" };
+    const KEYS = ["dulak", "go", "rust", "lgo", "lrust", "lphp"];
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const labelEl = panel.querySelector("[data-label]");
     const subEl = panel.querySelector("[data-sub]");
@@ -91,7 +111,7 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
     const chips = Array.from(panel.querySelectorAll("[data-chip]"));
     const fills = {};
     const values = {};
-    ["dulak", "go", "rust"].forEach((k) => {
+    KEYS.forEach((k) => {
       fills[k] = panel.querySelector(`[data-fill="${k}"]`);
       values[k] = panel.querySelector(`[data-value="${k}"]`);
     });
@@ -101,17 +121,18 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
     let progressAnim = null;
     let running = false;
 
-    const fmt = (v, dec) => (dec ? v.toFixed(1) : String(Math.round(v)));
+    const fmt = (v, dec) => (dec || !Number.isInteger(v) ? v.toFixed(1) : String(Math.round(v)));
 
     function countTo(el, key, to, dec) {
       const from = Number(el.dataset.v || to);
       el.dataset.v = to;
-      if (reduced) { el.textContent = fmt(to, dec); return; }
+      const fmtTo = (v) => (dec || !Number.isInteger(to) ? v.toFixed(1) : String(Math.round(v)));
+      if (reduced) { el.textContent = fmtTo(to); return; }
       const t0 = performance.now();
       const tick = (now) => {
         const p = Math.min(1, (now - t0) / 900);
         const eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = fmt(from + (to - from) * eased, dec);
+        el.textContent = fmtTo(from + (to - from) * eased);
         if (p < 1) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -120,14 +141,14 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
     function render(i) {
       current = i;
       const ep = benchData[i];
-      const max = Math.max(ep.dulak, ep.go, ep.rust);
+      const max = Math.max(ep.dulak, ep.go, ep.rust, ep.lgo, ep.lrust, ep.lphp);
       const winner = Object.keys(NAMES).reduce((a, k) => (ep[k] > ep[a] ? k : a), "dulak");
       labelEl.textContent = ep.label;
       subEl.textContent = ep.sub;
       counterEl.textContent = String(i + 1).padStart(2, "0") + " / " + String(benchData.length).padStart(2, "0");
       leadText.textContent = NAMES[winner] + " leads";
       leadDot.className = "dl-bench-dot dot-" + winner;
-      ["dulak", "go", "rust"].forEach((k) => {
+      KEYS.forEach((k) => {
         fills[k].style.width = Math.max(4, (ep[k] / max) * 100) + "%";
         fills[k].parentElement.parentElement.classList.toggle("is-winner", k === winner);
         countTo(values[k], k, ep[k], ep.dec);
@@ -254,6 +275,9 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   .dot-dulak { background: #34d399; box-shadow: 0 0 10px rgba(52, 211, 153, 0.55); }
   .dot-go { background: #6ea8d8; }
   .dot-rust { background: #d98e5f; }
+  .dot-lgo { background: #4a86c5; }
+  .dot-lrust { background: #c05a33; }
+  .dot-lphp { background: #e05d4f; }
   .dl-bench-title-row {
     display: flex;
     justify-content: space-between;
@@ -271,9 +295,27 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
     padding-top: 0.3rem;
     white-space: nowrap;
   }
+  .dl-bench-group-label {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-family: var(--dl-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dl-faint);
+    margin: 1.15rem 0 0.6rem;
+  }
+  .dl-bench-group-label.first { margin-top: 0; }
+  .dl-bench-group-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--dl-line-soft);
+  }
   .dl-bench-row {
     display: grid;
-    grid-template-columns: 104px 1fr 118px;
+    grid-template-columns: 120px 1fr 118px;
     align-items: center;
     gap: 0.9rem;
     margin-bottom: 0.85rem;
@@ -298,6 +340,9 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   .row-dulak .dl-bench-fill { background: linear-gradient(90deg, #059669, #34d399); box-shadow: 0 0 16px rgba(52, 211, 153, 0.35); }
   .row-go .dl-bench-fill { background: #6ea8d8; }
   .row-rust .dl-bench-fill { background: #d98e5f; }
+  .row-lgo .dl-bench-fill { background: #4a86c5; }
+  .row-lrust .dl-bench-fill { background: #c05a33; }
+  .row-lphp .dl-bench-fill { background: #e05d4f; }
   .dl-bench-value {
     font-family: var(--dl-mono);
     font-size: 0.95rem;
@@ -358,9 +403,19 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   .dl-bench-note strong { color: #34d399; }
   .dl-bench-note a { color: #34d399; font-weight: 600; text-decoration: none; white-space: nowrap; }
   .dl-bench-note a:hover { text-decoration: underline; }
+  .dl-bench-note code {
+    font-family: var(--dl-mono);
+    font-size: 0.85em;
+    background: #05080b;
+    border: 1px solid #223041;
+    border-radius: 0.4rem;
+    padding: 0.08rem 0.4rem;
+    color: #34d399;
+    white-space: nowrap;
+  }
 
   @media (max-width: 640px) {
-    .dl-bench-row { grid-template-columns: 84px 1fr 96px; gap: 0.6rem; }
+    .dl-bench-row { grid-template-columns: 96px 1fr 96px; gap: 0.6rem; }
     .dl-bench-name { font-size: 0.74rem; }
     .dl-bench-value { font-size: 0.85rem; }
     .dl-bench-unit { display: none; }
