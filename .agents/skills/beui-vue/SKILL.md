@@ -145,8 +145,8 @@ provide/inject (`ui/card.ts`); every part pads itself inline.
 - `Alert`: `variant` (`default|info|success|warning|destructive`), `title`,
   `dismissible` (+ `dismissLabel`), `#icon` slot, default slot = content.
   Role is `alert` for warning/destructive, `status` otherwise.
-  Use for flash messages and form notices:
-  `<Alert variant="success" dismissible class="mb-4">{{ flash.success }}</Alert>`
+  Use for form notices:
+  `<Alert variant="success" dismissible class="mb-4">{{ notice }}</Alert>`
 - `Avatar`: `src` (falls back to name initials), `name`, `size`
   (`sm|md|lg`), `alt` (default `""`).
   `<Avatar :src="user.avatarUrl ?? undefined" :name="user.name" class="h-9 w-9 text-xs" />`
@@ -209,6 +209,30 @@ handfuls of items), no recents, substring filtering — see file header.
 <CommandPalette v-model="paletteOpen" :items="paletteItems" />
 ```
 
+### ToastStack + useToastStack
+
+Simplified beUI toast stack (`ui/ToastStack.vue` + `ui/use-toast-stack.ts`):
+state via `useToastStack({ defaultDuration: 4200, limit: 5 })` →
+`{ toasts, showToast, dismissToast, pause, resume }`; rows mirror upstream
+`toast-body` (status chip, title/description, action, close). Deviations:
+independent stacked cards (no morphing island pill/swipe/count chip),
+enter animation only (`.beui-toast-in`), instant unmount on dismiss.
+Pause-on-hover/focus holds the countdown (remaining-time tracking).
+
+```ts
+showToast({ status: 'success', title: 'Done', description: msg })
+```
+```vue
+<ToastStack :toasts="toasts" @dismiss="dismissToast" @pause="pause" @resume="resume" />
+```
+
+Server flash mapping (in `Layout.vue`, deduped once per payload):
+success → `{ status: 'success', title: 'Done', description: flash.success }`,
+error → `{ status: 'error', title: 'Something went wrong', description: flash.error }`.
+Header bell fires `{ status: 'info', title: 'No new notifications', description: "You're all caught up." }`
+(there is no notifications backend in this template — the bell is the demo
+trigger, same as dulak-beui).
+
 ## 3. Composition patterns already in the template
 
 - **Auth pages** (`AuthLayout` + page): centered `Card` (`rounded-3xl bg-card
@@ -229,9 +253,9 @@ handfuls of items), no recents, substring filtering — see file header.
   center with `title`/`aria-label` tooltips, group label fades).
   Active pill is static `bg-muted` (upstream glides a shared-layout pill).
   Header: trigger + divider + active label, pill search button opening
-  `CommandPalette` (`⌘K`), `ThemeToggle`, guest `ButtonLink`s. Flash
-  messages are dismissible inline `Alert`s (upstream shows toasts —
-  intentional deviation).
+  `CommandPalette` (`⌘K`), notifications bell + `ThemeToggle`, guest
+  `ButtonLink`s. Server flash becomes toasts (see ToastStack below);
+  the bell fires the demo info toast ("No new notifications").
 - **Tables**: inside `Card > CardContent`; header cells
   `text-xs uppercase tracking-wider text-muted-foreground border-b`, rows
   `hover:bg-muted`, role/status via `Badge`, pagination via

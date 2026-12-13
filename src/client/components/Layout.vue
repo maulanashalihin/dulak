@@ -12,14 +12,14 @@
  *   pill via motion; same resting visual).
  * - Mobile is a drawer sheet (18rem) with backdrop; selecting a route
  *   closes it.
- * - Search opens a `CommandPalette` (⌘K); flash messages are inline
- *   `Alert`s (upstream shows toasts — intentional deviation, see skill).
+ * - Search opens a `CommandPalette` (⌘K); server flash messages become
+ *   toasts in the simplified `ToastStack` (see skill), and the header
+ *   bell fires the same demo info toast as dulak-beui.
  */
 import { Link, router, usePage } from "@inertiajs/vue3";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { Role, SharedPageProps } from "../../shared/types";
 import Brand from "./Brand.vue";
-import Alert from "./ui/Alert.vue";
 import Avatar from "./ui/Avatar.vue";
 import Button from "./ui/Button.vue";
 import ButtonLink from "./ui/ButtonLink.vue";
@@ -28,11 +28,57 @@ import CardContent from "./ui/CardContent.vue";
 import CommandPalette, { type CommandItem } from "./ui/CommandPalette.vue";
 import DropdownMenu from "./ui/DropdownMenu.vue";
 import ThemeToggle from "./ui/ThemeToggle.vue";
+import ToastStack from "./ui/ToastStack.vue";
+import { useToastStack, type ToastInput } from "./ui/use-toast-stack";
 import { MENU_ITEM_CLASS } from "./ui/menu";
 
 const page = usePage<SharedPageProps>();
 const user = computed(() => page.props.auth.user);
 const flash = computed(() => page.flash);
+
+const {
+	toasts: toastList,
+	showToast,
+	dismissToast,
+	pause: pauseToast,
+	resume: resumeToast,
+} = useToastStack({ defaultDuration: 4200, limit: 5 });
+const flashed = ref("");
+
+// Server flash → toast stack (once per flash payload), mirroring dulak-beui.
+watch(
+	flash,
+	(f) => {
+		const key = `${f?.success ?? ""}|${f?.error ?? ""}`;
+		if (!key || key === "|" || flashed.value === key) return;
+		flashed.value = key;
+		const base: ToastInput[] = [];
+		if (f?.success) {
+			base.push({
+				status: "success",
+				title: "Done",
+				description: String(f.success),
+			});
+		}
+		if (f?.error) {
+			base.push({
+				status: "error",
+				title: "Something went wrong",
+				description: String(f.error),
+			});
+		}
+		for (const toast of base) showToast(toast);
+	},
+	{ immediate: true },
+);
+
+function notify() {
+	showToast({
+		status: "info",
+		title: "No new notifications",
+		description: "You're all caught up.",
+	});
+}
 
 type NavItem = {
 	href: string;
@@ -563,6 +609,28 @@ const paletteItems = computed<CommandItem[]>(() => [
 						</kbd>
 					</button>
 
+					<Button
+						variant="secondary"
+						size="icon"
+						class="rounded-full"
+						aria-label="Notifications"
+						@click="notify"
+					>
+						<svg
+							class="size-4"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+							<path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+						</svg>
+					</Button>
+
 					<ThemeToggle
 						v-model="theme"
 						variant="circle"
@@ -581,22 +649,6 @@ const paletteItems = computed<CommandItem[]>(() => [
 			</header>
 
 			<div class="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6 sm:py-7">
-				<Alert
-					v-if="flash?.success"
-					variant="success"
-					dismissible
-					class="mb-4"
-				>
-					{{ String(flash.success) }}
-				</Alert>
-				<Alert
-					v-if="flash?.error"
-					variant="destructive"
-					dismissible
-					class="mb-4"
-				>
-					{{ String(flash.error) }}
-				</Alert>
 				<slot />
 			</div>
 
@@ -607,6 +659,13 @@ const paletteItems = computed<CommandItem[]>(() => [
 				<span>Bun · Hono · bun:sqlite · Inertia v3</span>
 			</footer>
 		</div>
+
+		<ToastStack
+			:toasts="toastList"
+			@dismiss="dismissToast"
+			@pause="pauseToast"
+			@resume="resumeToast"
+		/>
 
 		<CommandPalette v-model="paletteOpen" :items="paletteItems" />
 	</div>
