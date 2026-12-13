@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
 						:aria-controls="`${uid}-list`"
 						:aria-activedescendant="activeId ? `${uid}-opt-${activeId}` : undefined"
 						aria-autocomplete="list"
-						class="h-12 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+						class="h-12 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-sm"
 						@input="query = ($event.target as HTMLInputElement).value"
 					/>
 				</div>
