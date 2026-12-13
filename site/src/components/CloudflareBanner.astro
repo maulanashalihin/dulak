@@ -1,0 +1,90 @@
+---
+
+---
+
+<section class="dl-cf rv">
+  <div class="dl-cf-inner">
+    <span class="dl-cf-pill">No VPS? No problem</span>
+    <h2 class="dl-section-title">Prefer serverless over a VPS?</h2>
+    <p class="dl-section-sub">
+      <a href="https://github.com/maulanashalihin/dulak-cf" target="_blank" rel="noreferrer">Dulak CF</a>
+      is the Cloudflare Workers edition — same Hono + Inertia v3 app on
+      Workers + D1 + R2. Develop locally on Bun, deploy with
+      <code>bun run deploy</code>. No server to rent, no systemd, no reverse proxy.
+    </p>
+    <div class="dl-cf-actions">
+      <a class="dl-cf-btn" href="https://github.com/maulanashalihin/dulak-cf" target="_blank" rel="noreferrer">View dulak-cf on GitHub →</a>
+      <a class="dl-cf-link" href="/deployment/cloudflare-workers/">When to pick which →</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .dl-cf { max-width: 860px; margin: 0 auto 5rem; padding: 0 1.5rem; }
+  .dl-cf-inner {
+    text-align: center;
+    padding: 2.8rem 1.5rem;
+    border: 1px solid rgba(52, 211, 153, 0.28);
+    border-radius: 1.2rem;
+    background:
+      radial-gradient(520px 220px at 50% 0%, rgba(5, 150, 105, 0.14), transparent 70%),
+      linear-gradient(180deg, #0d1319, #070b0f);
+  }
+  .dl-cf-pill {
+    display: inline-block;
+    font-family: var(--dl-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--dl-accent);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    border-radius: 999px;
+    padding: 0.35rem 0.9rem;
+    margin-bottom: 1rem;
+    background: rgba(5, 150, 105, 0.1);
+  }
+  .dl-cf .dl-section-sub a { color: #34d399; font-weight: 600; text-decoration: none; }
+  .dl-cf .dl-section-sub a:hover { text-decoration: underline; }
+  .dl-cf .dl-section-sub code {
+    font-family: var(--dl-mono);
+    font-size: 0.85em;
+    background: #05080b;
+    border: 1px solid #223041;
+    border-radius: 0.4rem;
+    padding: 0.1rem 0.45rem;
+    color: #34d399;
+    white-space: nowrap;
+  }
+  .dl-cf-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 1.4rem;
+  }
+  .dl-cf-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.75rem 1.6rem;
+    border-radius: 0.6rem;
+    font-weight: 650;
+    font-size: 0.93rem;
+    text-decoration: none;
+    color: #fff;
+    background: linear-gradient(180deg, #10b981, #047857);
+    box-shadow: 0 10px 30px rgba(5, 150, 105, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+  }
+  .dl-cf-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 40px rgba(5, 150, 105, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .dl-cf-link {
+    color: #9aa4b2;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .dl-cf-link:hover { color: #34d399; text-decoration: underline; }
+</style>

@@ -90,6 +90,7 @@ export default defineConfig({
 					label: "Deployment",
 				items: [
 					{ label: "Overview", slug: "deployment" },
+					{ label: "Cloudflare Workers (no VPS)", slug: "deployment/cloudflare-workers" },
 					{ label: "Deploy with an AI agent", slug: "deployment/ai-agent" },
 					{ label: "Configuration", slug: "deployment/configuration" },
 					{ label: "Docker", slug: "deployment/docker" },

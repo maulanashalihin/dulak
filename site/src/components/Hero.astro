@@ -35,6 +35,10 @@
         View on GitHub
       </a>
     </div>
+    <p class="dl-novps rv rv-d2">
+      No VPS? <a href="https://github.com/maulanashalihin/dulak-cf" target="_blank" rel="noreferrer">Dulak CF</a>
+      deploys the same app to Cloudflare Workers — no server to rent.
+    </p>
 
     <div class="dl-terminal rv rv-d3" aria-label="Quick start">
       <div class="dl-terminal-glow" aria-hidden="true"></div>
@@ -205,7 +209,7 @@
     text-wrap: pretty;
   }
   .dl-tagline strong { color: #e6ebf1; font-weight: 600; }
-  .dl-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-bottom: 3rem; }
+  .dl-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.1rem; }
   .dl-btn {
     display: inline-flex;
     align-items: center;
@@ -235,7 +239,7 @@
   .dl-terminal {
     position: relative;
     max-width: 660px;
-    margin: 0 auto 1.8rem;
+    margin: 1.6rem auto 1.8rem;
     border-radius: 0.85rem;
     border: 1px solid #223041;
     background: rgba(8, 12, 17, 0.92);
@@ -310,6 +314,10 @@
     transition: border-color 0.2s ease, color 0.2s ease;
   }
   .dl-chips span:hover { border-color: rgba(52, 211, 153, 0.45); color: var(--dl-accent); }
+
+  .dl-novps { margin: 0 0 0.4rem; font-size: 0.9rem; color: #9aa4b2; }
+  .dl-novps a { color: var(--dl-accent); font-weight: 600; text-decoration: none; }
+  .dl-novps a:hover { text-decoration: underline; }
 
   @media (prefers-reduced-motion: reduce) {
     .dl-aurora-blob, .dl-badge-dot, .dl-cursor { animation: none; }
