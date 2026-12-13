@@ -415,11 +415,16 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   }
 
   @media (max-width: 640px) {
-    .dl-bench-row { grid-template-columns: 96px 1fr 96px; gap: 0.6rem; }
+    /* Value unit ("k rps") is hidden here, so the value column only needs
+       room for the digits (~35px) — every px beyond that is dead space
+       taken from the track on the right. Name column stays wide:
+       "Laravel (PHP)" measures ~93px at this font size. */
+    .dl-bench { padding: 0 0.75rem; }
+    .dl-bench-row { grid-template-columns: 96px 1fr 50px; gap: 0.5rem; }
     .dl-bench-name { font-size: 0.74rem; }
     .dl-bench-value { font-size: 0.85rem; }
     .dl-bench-unit { display: none; }
-    .dl-bench-panel { padding: 1.2rem 1rem 1rem; }
+    .dl-bench-panel { padding: 1.15rem 0.85rem 1rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .dl-bench-fill { transition: none; }
