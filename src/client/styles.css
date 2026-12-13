@@ -1,43 +1,66 @@
 /* ---------------------------------------------------------------------------
-   Dulak boilerplate — design tokens + keyframes only.
-   All component styling is done via Tailwind utility classes in the Svelte
-   components. This file defines the CSS custom properties that Tailwind's
-   @theme inline (in tailwind.css) bridges to utility tokens, plus two
-   @keyframes that cannot be expressed as utilities.
-
-   Light/dark via [data-theme] on <html> (set by an inline head script to
-   avoid FOUC; toggled by the dashboard topbar). Defaults to light.
+   beUI theme tokens (https://beui.dev/theme.css) — the only design system.
+   Values are beUI's verbatim: shadcn semantic tokens + beUI extensions.
+   Dark is keyed off .dark (set alongside [data-theme="dark"] by the inline
+   head script in inertia.ts, so both selectors carry the same block).
+   The Tailwind bridge for these variables lives in tailwind.css.
+   (Keyframes at the bottom are Dulak's menu-in / fade-in, still used by
+   Layout.vue via animate-[...] arbitrary utilities.)
 --------------------------------------------------------------------------- */
 
 :root,
 [data-theme="light"] {
 	color-scheme: light;
-	--bg: #f6f7fb;
-	--surface: #ffffff;
-	--border: #e4e7ef;
-	--text: #1a1d27;
-	--muted: #6b7280;
-	--primary: #059669;
-	--primary-hover: #047857;
-	--primary-soft: #ecfdf5;
-	--danger: #dc2626;
-	--success: #16a34a;
-	--radius: 12px;
-	--shadow:
-		0 1px 2px rgb(16 24 40 / 0.06), 0 8px 24px -8px rgb(16 24 40 / 0.12);
+	/* Base palette */
+	--background: oklch(99% 0 0);
+	--foreground: oklch(15% 0 0);
+	--card: oklch(97% 0 0);
+	--muted-foreground: oklch(50% 0 0);
+	--border: oklch(15% 0 0 / 0.06);
+	/* beUI extensions */
+	--border-strong: oklch(15% 0 0 / 0.12);
+	--accent-fg: oklch(15% 0 0);
+	--neon: oklch(80% 0.22 145);
+	--danger: oklch(62% 0.22 25);
+	--success: oklch(70% 0.18 155);
+	--warning: oklch(78% 0.18 75);
+	--glass-bg: oklch(99% 0 0 / 0.55);
+	--glass-border: oklch(15% 0 0 / 0.08);
+	--glass-strong-bg: rgb(255 255 255 / 0.7);
+	--glass-thin-bg: rgb(255 255 255 / 0.45);
+	/* shadcn semantic tokens */
+	--card-foreground: var(--foreground);
+	--popover: var(--card);
+	--popover-foreground: var(--foreground);
+	--primary: #171717;
+	--primary-foreground: #fafafa;
+	--secondary: var(--card);
+	--secondary-foreground: var(--foreground);
+	--muted: var(--card);
+	--accent: oklch(72% 0.18 195);
+	--accent-foreground: var(--accent-fg);
+	--destructive: var(--danger);
+	--input: var(--border);
+	--ring: var(--border-strong);
 }
 
+.dark,
 [data-theme="dark"] {
 	color-scheme: dark;
-	--bg: #0f1117;
-	--surface: #171a23;
-	--border: #2d3444;
-	--text: #e8eaf2;
-	--muted: #9aa1b2;
-	--primary: #10b981;
-	--primary-hover: #34d399;
-	--primary-soft: #06281f;
-	--shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -8px rgb(0 0 0 / 0.5);
+	--background: #151515;
+	--foreground: oklch(96% 0 0);
+	--card: #1c1c1c;
+	--muted-foreground: oklch(62% 0 0);
+	--border: rgb(255 255 255 / 0.05);
+	--border-strong: rgb(255 255 255 / 0.1);
+	--accent: oklch(80% 0.18 195);
+	--accent-fg: #151515;
+	--primary: #f5f5f5;
+	--primary-foreground: #151515;
+	--glass-bg: rgb(28 28 28 / 0.55);
+	--glass-border: rgb(255 255 255 / 0.08);
+	--glass-strong-bg: rgb(28 28 28 / 0.6);
+	--glass-thin-bg: rgb(21 21 21 / 0.45);
 }
 
 /* --- Keyframes (cannot be Tailwind utilities) ---------------------------- */
@@ -59,5 +82,207 @@
 	}
 	to {
 		opacity: 1;
+	}
+}
+
+/* beUI Button ripple (components/ui/Button.vue). Lives here because the
+   Bun Vue plugin does not support <style> blocks in SFCs. */
+.beui-ripple {
+	transform: translate(-50%, -50%) scale(0.05);
+	opacity: 0.3;
+	animation: beui-button-ripple 800ms
+		var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+}
+
+@keyframes beui-button-ripple {
+	to {
+		transform: translate(-50%, -50%) scale(1);
+		opacity: 0;
+	}
+}
+
+/* beUI Button press/colour transition (components/ui/Button.vue|ButtonLink.vue).
+   A class, not inline style: the app CSP blocks style attributes. */
+.beui-button {
+	transition:
+		transform 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+		background-color 150ms ease,
+		border-color 150ms ease,
+		color 150ms ease,
+		opacity 150ms ease;
+}
+
+/* beUI Sidebar motion (components/Layout.vue aside): desktop width morph
+   300ms and mobile drawer slide 360ms, both on the drawer easing
+   (EASE_DRAWER cubic-bezier(0.32, 0.72, 0, 1) — upstream PANEL_TRANSITION
+   0.36s for the mobile panel). Defined before the reduced-motion block
+   below so `transition: none` there wins when reduced motion is on. */
+.beui-sidebar {
+	transition:
+		width 300ms cubic-bezier(0.32, 0.72, 0, 1),
+		translate 360ms cubic-bezier(0.32, 0.72, 0, 1),
+		transform 360ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.beui-button {
+		transition:
+			background-color 150ms ease,
+			border-color 150ms ease,
+			color 150ms ease,
+			opacity 150ms ease;
+	}
+	.beui-ripple {
+		animation: none;
+	}
+	.beui-input-shake,
+	.beui-input-error {
+		animation: none;
+	}
+	.beui-alert-in {
+		animation: none;
+	}
+	.beui-badge-pulse {
+		animation: none;
+		opacity: 0.06;
+	}
+	.beui-theme-icon-in {
+		animation: none;
+	}
+	.beui-sidebar {
+		transition: none;
+	}
+	.beui-palette-in {
+		animation: none;
+	}
+	.beui-input-check {
+		animation: none;
+		stroke-dashoffset: 0;
+	}
+}
+
+/* beUI Input (components/ui/Input.vue): error shake mirrors upstream
+   `x: [0, -6, 6, -4, 4, -2, 0]` over 450ms; check draw mirrors the
+   pathLength tween (350ms, ease-out); error entrance mirrors the
+   opacity/y tween (200ms). */
+.beui-input-shake {
+	animation: beui-input-shake 450ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@keyframes beui-input-shake {
+	0% {
+		transform: translateX(0);
+	}
+	20% {
+		transform: translateX(-6px);
+	}
+	40% {
+		transform: translateX(6px);
+	}
+	60% {
+		transform: translateX(-4px);
+	}
+	80% {
+		transform: translateX(4px);
+	}
+	100% {
+		transform: translateX(0);
+	}
+}
+
+.beui-input-check {
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+	animation: beui-check-draw 350ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1))
+		forwards;
+}
+
+@keyframes beui-check-draw {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+.beui-input-error {
+	animation: beui-input-error-in 200ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@keyframes beui-input-error-in {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* beUI Alert entrance (components/ui/Alert.vue): opacity + rise, mirroring
+   upstream's 180-200ms ease-out enter. Exits are instant (no presence stack). */
+.beui-alert-in {
+	animation: beui-alert-in 200ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@keyframes beui-alert-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* beUI Badge loading pulse (components/ui/Badge.vue): background breathes
+   through opacity only, upstream timing 1.6s ease-in-out infinite. */
+.beui-badge-pulse {
+	animation: beui-badge-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes beui-badge-pulse {
+	0%,
+	100% {
+		opacity: 0.06;
+	}
+	50% {
+		opacity: 0.18;
+	}
+}
+
+/* beUI ThemeToggle icon swap (components/ui/ThemeToggle.vue): blur+scale
+   entrance mirroring upstream ActionSwapIcon `animation="blur"`. */
+.beui-theme-icon-in {
+	animation: beui-theme-icon-in 200ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@keyframes beui-theme-icon-in {
+	from {
+		opacity: 0;
+		filter: blur(4px);
+		transform: scale(0.6) rotate(-30deg);
+	}
+	to {
+		opacity: 1;
+		filter: blur(0px);
+		transform: scale(1) rotate(0deg);
+	}
+}
+
+/* beUI CommandPalette entrance (components/ui/CommandPalette.vue): short
+   fade + 8px drop, mirroring upstream PANEL_IN (180ms ease-out). */
+.beui-palette-in {
+	animation: beui-palette-in 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@keyframes beui-palette-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
 	}
 }

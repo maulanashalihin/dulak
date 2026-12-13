@@ -1,23 +1,32 @@
 <script lang="ts">
   import { Link } from '@inertiajs/svelte'
+  import { cn } from './ui/utils'
 
-  let { href, class: className = '' }: { href: string; class?: string } = $props()
+  let { href, class: className = undefined }: { href: string; class?: string } = $props()
 </script>
 
 <Link
-  href={href}
-  class={`inline-flex items-center gap-2 font-bold text-text tracking-tight hover:no-underline ${className}`}
+  {href}
+  class={cn(
+    'inline-flex items-center gap-2 font-bold tracking-tight text-foreground hover:no-underline',
+    className,
+  )}
 >
-  <svg
-    class="text-primary shrink-0"
-    viewBox="0 0 32 32"
-    width="28"
-    height="28"
-    fill="none"
-    aria-hidden="true"
-  >
-    <rect width="32" height="32" rx="8" fill="currentColor" />
-    <path d="M17.8 5.6 8.4 18h5.2l-1.2 8.4 9.2-12h-5.2z" fill="white" />
+  <!-- Dulak logo mark: the “D” glyph from the favicon in
+       `src/server/inertia.ts` (canonical logo). Geometry verbatim;
+       fills use beUI tokens (primary/primary-foreground) instead of
+       fixed #171717/white so the mark inverts correctly in dark mode. -->
+  <svg class="shrink-0" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+    <rect width="32" height="32" rx="8" fill="var(--primary)" />
+    <path
+      d="M12 9h2.2c5.6 0 9.3 3.1 9.3 7s-3.7 7-9.3 7H12V9Z"
+      fill="none"
+      stroke="var(--primary-foreground)"
+      stroke-width="5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <rect x="16" y="18.2" width="4.4" height="2.2" rx="1.1" fill="var(--primary)" />
   </svg>
-  <span>Dulak</span>
+  <span class="group-data-[state=collapsed]/sidebar:hidden">Dulak</span>
 </Link>

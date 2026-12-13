@@ -1,18 +1,25 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import Brand from './Brand.svelte'
+  import Card from './ui/Card.svelte'
+  import CardContent from './ui/CardContent.svelte'
+  import CardHeader from './ui/CardHeader.svelte'
 
-  let { children }: { children: import('svelte').Snippet } = $props()
+  let { children }: { children?: Snippet } = $props()
 </script>
 
-<main
-  class="min-h-screen flex items-center justify-center p-6 bg-[radial-gradient(700px_320px_at_50%_-10%,var(--primary-soft),transparent_70%)] bg-bg"
->
-  <div
-    class="w-full max-w-[400px] bg-surface border border-border rounded-radius shadow-card p-8"
-  >
-    <div class="flex justify-center mb-6">
-      <Brand href="/" />
-    </div>
-    {@render children()}
+<main class="flex min-h-screen items-center justify-center bg-background p-6">
+  <div class="w-full max-w-[420px]">
+    <Card class="rounded-3xl bg-card shadow-xl">
+      <CardHeader class="items-center pb-0">
+        <Brand href="/" />
+      </CardHeader>
+      <CardContent>
+        {@render children?.()}
+      </CardContent>
+    </Card>
+    <p class="mt-4 text-center text-xs text-muted-foreground">
+      Bun · Hono · bun:sqlite · Inertia v3
+    </p>
   </div>
 </main>

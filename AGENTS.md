@@ -14,10 +14,11 @@ contributions broke the architecture by inventing their own layout.
   (versioned SQL applied at startup, see `migrations.ts`).
 - **Inertia v3 + Svelte 5** — in-process SSR; page registry in
   `src/client/pages.ts` with explicit imports.
-- **Tailwind CSS v4** — utility classes in components; `@tailwindcss/cli` as a
-  pre-build step (no PostCSS). Design tokens via CSS variables in
-  `src/client/styles.css`, bridged to Tailwind via `@theme inline` in
-  `src/client/tailwind.css` (see README "Styling").
+- **Tailwind CSS v4 + beUI tokens** — utility classes in components;
+  `@tailwindcss/cli` as a pre-build step (no PostCSS). Design tokens are
+  beUI's verbatim (`https://beui.dev/theme.css`) in `src/client/styles.css`,
+  bridged to Tailwind via `@theme inline` in `src/client/tailwind.css`
+  (see README "Styling").
 
 ## Layout
 
@@ -90,22 +91,29 @@ src/
    `verbatimModuleSyntax` are on. Type-only imports MUST use `import type`.
    No ORM, no loose `any`; queries are parameterized.
 
-7. **UI work follows the design system — never invents a parallel one.**
-   Before creating or editing UI, read `.llm-wiki/wiki/concepts/ui-design-principles.md`
-   and `ui-anti-patterns.md`. Reuse tokens from `styles.css` / `tailwind.css`
-   and existing components; don't reach for AI-default aesthetics (beige,
-   ghost cards, purple gradients, italic serif accents). New styling = new
-   utility classes in the component, per the Tailwind conventions below.
-   Forms use `useForm` + `<form>` from `@inertiajs/svelte` — see
+7. **UI is beUI tokens only — no parallel design system.**
+   Design tokens are beUI's verbatim (from `https://beui.dev/theme.css`) in
+   `src/client/styles.css`, bridged via `@theme inline` in `tailwind.css`.
+   Use beUI/shadcn token utilities only (`bg-background`, `bg-card`,
+   `text-foreground`, `text-muted-foreground`, `border-border`, `bg-muted`,
+   `bg-primary`, `text-primary-foreground`, `text-destructive`,
+   `bg-success`, …). The old Dulak tokens (`--bg`, `--surface`, `--text`,
+   `--muted`, `--primary-soft`, `--primary-hover`, `bg-surface`,
+   `text-muted`, `bg-primary-soft`, `rounded-radius`, `shadow-card`) are
+   deleted — do not reintroduce them or hardcoded palette colors
+   (emerald/green/red/amber scales). Ported beUI primitives live in
+   `src/client/components/ui/` (class maps verbatim in `button.ts` /
+   `card.ts` / `menu.ts`); port new ones the same way — native Svelte,
+   verbatim be-ui classes, no `motion/react`. Before creating or editing
+   UI, read `.llm-wiki/wiki/concepts/ui-design-principles.md` and
+   `ui-anti-patterns.md`. Forms use `useForm` + `<form>` from
+   `@inertiajs/svelte` — see
    `.llm-wiki/wiki/concepts/concept-inertia-form-patterns.md` for the
-   decision rule and examples.
+   decision rule and examples. Component inventory, usage snippets, and
+   the be-ui→Svelte porting workflow live in
+   `.agents/skills/beui-svelte/SKILL.md` — read it before UI work, and
+   keep it updated when `components/ui/` primitives change.
 
-8. **UI work follows the design system — never invents a parallel one.**
-   Before creating or editing UI, read `.llm-wiki/wiki/concepts/ui-design-principles.md`
-   and `ui-anti-patterns.md`. Reuse tokens from `styles.css` and existing
-   components; don't reach for AI-default aesthetics (beige, ghost cards,
-   purple gradients, italic serif accents). New components add co-located
-   styles per rule 7.
 
 ## Route conventions
 
@@ -268,17 +276,26 @@ Human developers use `bun run dev` (foreground) — agents use `dev:background`.
 ## Style
 
 - **Styling is done with Tailwind utility classes** in Svelte components
-  (`class="flex items-center gap-2 …"`). Do NOT write component CSS in
-  `src/client/styles.css` — that file holds only design-token CSS variables
-  and `@keyframes`. New styling = new utility classes in the component.
-- Design tokens (`--primary`, `--surface`, `--border`, …) are defined in
-  `src/client/styles.css` and bridged to Tailwind theme tokens via
-  `@theme inline` in `src/client/tailwind.css`. Use the token-based
-  utilities (`bg-surface`, `text-primary`, `border-border`, `text-muted`,
-  `bg-primary-soft`, etc.) so dark mode auto-switches via `var()`.
-- Dark mode uses `[data-theme="dark"]` on `<html>` (not
-  `prefers-color-scheme`). Use the `dark:` variant for one-off dark-only
-  overrides: `dark:bg-green-950 dark:text-green-300`.
+  (`class="flex items-center gap-2 …"`). Do NOT write per-component CSS —
+  `src/client/styles.css` holds design-token CSS variables, `@keyframes`,
+  and the global `.beui-*` animation classes the `ui/` primitives use.
+  New styling = new utility classes in the component.
+- Design tokens are beUI's verbatim theme (`--background`, `--foreground`,
+  `--card`, `--border`, `--primary`, …) in `src/client/styles.css`, bridged
+  to Tailwind theme tokens via `@theme inline` in `src/client/tailwind.css`.
+  Use the token-based utilities (`bg-background`, `bg-card`,
+  `text-foreground`, `text-muted-foreground`, `bg-muted`, `bg-primary`,
+  `text-primary-foreground`, `border-border`, `text-destructive`, etc.) so
+  dark mode auto-switches via `var()`. No hardcoded palette colors.
+- Dark mode uses `[data-theme="dark"]` + `.dark` class on `<html>` (not
+  `prefers-color-scheme`). Prefer token utilities over `dark:` overrides;
+  the `dark:` variant maps to both selectors for the rare one-off.
+- Ported beUI primitives (`src/client/components/ui/`) keep be-ui's class
+  maps verbatim (`button.ts` / `card.ts` / `menu.ts`) and adapt only the
+  animation mechanism to native Svelte (CSS transitions/animations on
+  beUI easing tokens). Component `<style>` blocks are dropped by the Bun
+  Svelte plugin (`css: "external"` output is discarded) — global
+  keyframes/classes belong in `styles.css`.
 - `@keyframes` that cannot be expressed as utilities live in `styles.css`
   and are referenced via `animate-[name_duration_ease]`.
 - Match the repo's current style: 2-space indent, double quotes, semicolons

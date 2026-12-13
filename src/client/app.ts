@@ -98,5 +98,5 @@ createInertiaApp({
 			mount(App, { target: el, props });
 		}
 	},
-	progress: { color: "#059669" },
+	progress: { color: "oklch(72% 0.18 195)" },
 });
