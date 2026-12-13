@@ -248,6 +248,35 @@ Header bell fires `{ status: 'info', title: 'No new notifications', description:
 (there is no notifications backend in this template — the bell is the demo
 trigger, same as dulak-beui).
 
+### Responsive / mobile UX (mandatory, not polish)
+
+Most traffic is mobile. Every UI change must work thumb-first at
+360–390px wide before desktop is considered — verify per §6, don't
+just resize the browser at the end:
+
+- Mobile-first structure: the base layout serves small screens;
+  `sm:`/`md:`/`lg:` enhance. Never squeeze a desktop layout down and
+  call it responsive.
+- Touch targets: primary actions and nav rows are ≥40px tall (Button
+  `md` is `h-10`; custom rows use `min-h-10`/`min-h-11`), with ≥8px gaps
+  between adjacent targets. Icon-only buttons keep a ≥36px hit area.
+- No hover-only functionality: anything revealed or triggered by hover
+  (collapsed-rail tooltips, rail strip, dropdown affordances) needs a
+  tap/focus equivalent — header trigger for the rail, `title` +
+  `aria-label` on collapsed nav items, `focus-visible` styles everywhere.
+- Text inputs are 16px on touch (`text-base`; `sm:text-sm` only where a
+  compact desktop size is intentional) so iOS Safari doesn't zoom on
+  focus. `Input` already does this; palette search included.
+- Fixed/bottom UI respects safe-area insets (`env(safe-area-inset-bottom)`
+  padding/offsets) so toasts and drawer footers clear the home indicator.
+- Tables wrap in `overflow-x-auto` inside their Card — horizontal scroll
+  on mobile, never squeezed or silently hidden columns.
+- Sidebar is a drawer sheet on mobile (never the icon rail), with the
+  header trigger always reachable. Dialogs/palettes inset from the
+  viewport edges (`inset-x-4`) and fit 360px wide.
+- Forms stay single-column with visible labels (never placeholder-only)
+  and full-width primary submits where the pattern already has them.
+
 ## 3. Composition patterns already in the template
 
 - **Auth pages** (`AuthLayout` + page): centered `Card` (`rounded-3xl bg-card
@@ -359,3 +388,10 @@ the theme toggle), exercise the flow end-to-end (register a fresh account
 → dashboard, login, logout, collapse/expand sidebar + `⌘B`, palette
 `⌘K` filter + Enter, mobile drawer at ~390px), and check that spacing
 rhythm is label→field 6px / field→next-label 16px (no blank reserved lines).
+Mobile pass (mandatory, alongside the desktop pass above): resize to
+390×844 and tap the primary flow end-to-end (drawer open/close, palette
+filter + Enter, toast visible and dismissible), confirm no horizontal
+overflow (`document.documentElement.scrollWidth <= window.innerWidth`),
+inputs don't trigger iOS zoom (font-size ≥16px on touch), and toasts /
+drawer footer clear the safe-area inset. Screenshot mobile next to
+desktop before calling the work done.

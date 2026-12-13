@@ -112,7 +112,9 @@ src/
    decision rule and examples. Component inventory, usage snippets, and
    the be-ui→Svelte porting workflow live in
    `.agents/skills/beui-svelte/SKILL.md` — read it before UI work, and
-   keep it updated when `components/ui/` primitives change.
+   keep it updated when `components/ui/` primitives change. Mobile/responsive UX is a requirement,
+   not polish (see the skill's responsive section): verify touched flows at
+   390px width before calling UI work done.
 
 
 ## Route conventions
