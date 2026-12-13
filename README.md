@@ -124,6 +124,9 @@ bun run dev          # http://localhost:4000
 
 # Or pick a template directly:
 bun create dulak@latest my-app --template svelte-vanilla
+
+# No VPS? Scaffold the Cloudflare Workers edition instead (React 19 + Tailwind, D1 + R2):
+bun create dulak@latest my-app --template cloudflare
 ```
 
 ### Templates

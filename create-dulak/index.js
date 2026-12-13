@@ -8,7 +8,20 @@ import { join, resolve, basename } from "node:path";
 import { execSync } from "node:child_process";
 import { argv, exit } from "node:process";
 
-const REPO = "maulanashalihin/dulak";
+const PLATFORMS = [
+	{
+		id: "bun",
+		label: "Bun + SQLite (VPS)",
+		hint: "own server, Docker or systemd",
+		repo: "maulanashalihin/dulak",
+	},
+	{
+		id: "cloudflare",
+		label: "Cloudflare Workers (no VPS)",
+		hint: "serverless, D1 + R2",
+		repo: "maulanashalihin/dulak-cf",
+	},
+];
 
 /**
  * Templates are a 2D matrix: framework × styling.
@@ -58,11 +71,22 @@ const STYLINGS = [
 	},
 ];
 
+/** Dulak CF ships a single stack: React 19 + Tailwind on Workers. */
+const CF_TEMPLATES = [
+	{
+		name: "cloudflare",
+		ref: "main",
+		label: "Cloudflare Workers (React 19 + Tailwind)",
+		platform: "cloudflare",
+	},
+];
+
 /** Flatten the matrix for --template lookup and help text. */
 const ALL_TEMPLATES = FRAMEWORKS.flatMap((fw) =>
 	Object.entries(fw.styling).map(([styleId, info]) => ({
 		name: info.name,
 		ref: info.ref,
+		platform: "bun",
 		label: `${fw.label} + ${STYLINGS.find((s) => s.id === styleId)?.label ?? styleId}`,
 	})),
 );
@@ -70,12 +94,16 @@ const ALL_TEMPLATES = FRAMEWORKS.flatMap((fw) =>
 /** Files/dirs to strip from the scaffolded project. */
 const CLEANUP = [
 	".playwright-mcp",
+	".playwright-cli",
+	".dulak", // local dev lifecycle state (lock file, logs)
+	".wrangler", // local wrangler state (dulak-cf only)
+	"dist", // prebuilt assets are rebuilt via bun run build
 	"create-dulak",
 	"site", // the landing/docs site (Astro) — repo-only, not part of a scaffold
 	"data",
 	"dashboard-light.png",
 	".env",
-	".github", // CI workflows + dependabot are Dulak-repo-specific, not for scaffolds
+	".github", // CI workflows + dependabot are repo-specific, not for scaffolds
 ];
 
 function help() {
@@ -91,9 +119,14 @@ function help() {
   --help, -h          Show this help
   --no-install        Skip running bun install
   --template <name>   Skip prompts, use template directly
-                      \x1b[2m${ALL_TEMPLATES.map((t) => t.name).join(" | ")}\x1b[0m
+                      \x1b[2m${[...ALL_TEMPLATES, ...CF_TEMPLATES].map((t) => t.name).join(" | ")}\x1b[0m
+
+\x1b[1mPlatforms:\x1b[0m
+  bun                Hono + bun:sqlite on your own VPS (Docker or systemd)
+  cloudflare         Hono + Workers/D1/R2, no VPS to rent (React 19 + Tailwind only)
 
 \x1b[1mTemplates:\x1b[0m
+  cloudflare         Cloudflare Workers + D1/R2 (React 19 + Tailwind CSS v4)
   default            React 19 + vanilla CSS
   svelte-vanilla     Svelte 5 + scoped <style> CSS
   vue-vanilla        Vue 3 + scoped <style> CSS
@@ -103,18 +136,23 @@ function help() {
 
 \x1b[1mExamples:\x1b[0m
   \x1b[36mbun create dulak\x1b[0m my-app
+  \x1b[36mbun create dulak\x1b[0m my-app --template cloudflare
   \x1b[36mbun create dulak\x1b[0m my-app --template svelte-vanilla
   \x1b[36mbun create dulak\x1b[0m my-app --no-install
 
 \x1b[1mLinks:\x1b[0m
   Docs: https://dulak.pages.dev
-  GitHub: https://github.com/maulanashalihin/dulak
+  GitHub (Bun): https://github.com/maulanashalihin/dulak
+  GitHub (Cloudflare): https://github.com/maulanashalihin/dulak-cf
 `);
 }
 
 /** Resolve a --template name to a template object. */
 function resolveTemplate(name) {
-	return ALL_TEMPLATES.find((t) => t.name === name);
+	return (
+		ALL_TEMPLATES.find((t) => t.name === name) ??
+		CF_TEMPLATES.find((t) => t.name === name)
+	);
 }
 
 function runInstall(targetDir) {
@@ -181,56 +219,80 @@ async function main() {
 		}
 	}
 
-	// Select template: --template bypasses both prompts.
+	// Select template: --template bypasses all prompts (platform is implied).
 	let template;
+	let platform;
 	if (templateName) {
 		template = resolveTemplate(templateName);
 		if (!template) {
 			console.error(
-				`✗ Unknown template "${templateName}". Available: ${ALL_TEMPLATES.map((t) => t.name).join(", ")}`,
+				`✗ Unknown template "${templateName}". Available: ${[...ALL_TEMPLATES, ...CF_TEMPLATES].map((t) => t.name).join(", ")}`,
 			);
 			exit(1);
 		}
+		platform = PLATFORMS.find((p) => p.id === template.platform);
 	} else {
-		// Step 1: Framework selection (arrow-key navigation).
-		const frameworkChoice = await clack.select({
-			message: "Select a JavaScript framework:",
-			options: FRAMEWORKS.map((fw) => ({
-				value: fw.id,
-				label: fw.label,
-				hint: fw.hint,
+		// Step 1: Platform selection (arrow-key navigation).
+		const platformChoice = await clack.select({
+			message: "Select a platform:",
+			options: PLATFORMS.map((p) => ({
+				value: p.id,
+				label: p.label,
+				hint: p.hint,
 			})),
 		});
-		if (clack.isCancel(frameworkChoice)) {
+		if (clack.isCancel(platformChoice)) {
 			clack.cancel("Cancelled.");
 			exit(1);
 		}
 
-		const framework = FRAMEWORKS.find((fw) => fw.id === frameworkChoice);
+		platform = PLATFORMS.find((p) => p.id === platformChoice);
 
-		// Step 2: Styling selection (arrow-key navigation).
-		const stylingChoice = await clack.select({
-			message: "Select a styling approach:",
-			options: STYLINGS.map((s) => ({
-				value: s.id,
-				label: s.label,
-				hint: s.hint,
-			})),
-		});
-		if (clack.isCancel(stylingChoice)) {
-			clack.cancel("Cancelled.");
-			exit(1);
+		if (platform.id === "cloudflare") {
+			// Dulak CF ships a single stack — no framework/styling choice.
+			template = { ...CF_TEMPLATES[0] };
+		} else {
+			// Step 2: Framework selection (arrow-key navigation).
+			const frameworkChoice = await clack.select({
+				message: "Select a JavaScript framework:",
+				options: FRAMEWORKS.map((fw) => ({
+					value: fw.id,
+					label: fw.label,
+					hint: fw.hint,
+				})),
+			});
+			if (clack.isCancel(frameworkChoice)) {
+				clack.cancel("Cancelled.");
+				exit(1);
+			}
+
+			const framework = FRAMEWORKS.find((fw) => fw.id === frameworkChoice);
+
+			// Step 3: Styling selection (arrow-key navigation).
+			const stylingChoice = await clack.select({
+				message: "Select a styling approach:",
+				options: STYLINGS.map((s) => ({
+					value: s.id,
+					label: s.label,
+					hint: s.hint,
+				})),
+			});
+			if (clack.isCancel(stylingChoice)) {
+				clack.cancel("Cancelled.");
+				exit(1);
+			}
+
+		template = {
+			...framework.styling[stylingChoice],
+			platform: "bun",
+			label: `${framework.label} + ${STYLINGS.find((s) => s.id === stylingChoice)?.label ?? stylingChoice}`,
+		};
 		}
-
-	template = {
-		...framework.styling[stylingChoice],
-		label: `${framework.label} + ${STYLINGS.find((s) => s.id === stylingChoice)?.label ?? stylingChoice}`,
-	};
 	}
 
 // Download template from GitHub.
 const ref = template.ref;
-const gigetRef = ref === "main" ? `github:${REPO}` : `github:${REPO}#${ref}`;
+const gigetRef = ref === "main" ? `github:${platform.repo}` : `github:${platform.repo}#${ref}`;
 console.log(`\x1b[36m↓\x1b[0m Downloading Dulak (${template.label})...`);
 try {
 	await downloadTemplate(gigetRef, {
@@ -242,7 +304,7 @@ try {
 		`\x1b[31m✗ Failed to download template "${template.name}": ${e.message}\x1b[0m`,
 	);
 	console.error(
-		`\x1b[2m  The branch "${ref}" may not exist yet. Check https://github.com/${REPO}/branches\x1b[0m`,
+		`\x1b[2m  The branch "${ref}" may not exist yet. Check https://github.com/${platform.repo}/branches\x1b[0m`,
 	);
 	exit(1);
 }
@@ -255,7 +317,7 @@ await Promise.all(
 	),
 );
 
-// Create data/ for SQLite DB.
+// Create data/ for local persistence (SQLite file, or D1-backed local dev).
 await mkdir(join(targetDir, "data"), { recursive: true });
 
 // Copy .env.example → .env.
@@ -293,10 +355,13 @@ console.log("\x1b[1mNext steps:\x1b[0m");
 if (!isCurrentDir) {
 	console.log(`  \x1b[36mcd\x1b[0m ${target}`);
 }
-console.log("  \x1b[36mbun\x1b[0m dev");
+console.log("  \x1b[36mbun\x1b[0m dev (http://localhost:4000)");
+if (platform.id === "cloudflare") {
+	console.log("  \x1b[36mbun run deploy\x1b[0m (ship to Cloudflare Workers)");
+}
 console.log();
 console.log("\x1b[2mDocs: https://dulak.pages.dev\x1b[0m");
-console.log("\x1b[2mGitHub: https://github.com/maulanashalihin/dulak\x1b[0m");
+console.log(`\x1b[2mGitHub: https://github.com/${platform.repo}\x1b[0m`);
 }
 
 main().catch((e) => {

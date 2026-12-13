@@ -17,7 +17,8 @@ Requires **Bun >= 1.4**. See the [Bun docs](https://bun.sh/docs/installation)
 for Homebrew, Docker, and other install methods.
 
 ```bash
-bun create dulak@latest my-app                # interactive template prompt
+bun create dulak@latest my-app                # interactive: platform → framework → styling
+bun create dulak@latest my-app --template cloudflare   # Cloudflare Workers edition (no VPS)
 bun create dulak@latest my-app --template vue-tailwind
 bun create dulak@latest .                     # scaffold into the current dir
 ```
@@ -27,14 +28,15 @@ Always use `@latest` to avoid bunx resolving a stale cached version.
 
 Available templates:
 
-| Template | Stack |
-| --- | --- |
-| `default` | React 19 + vanilla CSS |
-| `svelte-vanilla` | Svelte 5 + scoped `<style>` CSS |
-| `vue-vanilla` | Vue 3 + scoped `<style>` CSS |
-| `react-tailwind` | React 19 + Tailwind CSS v4 |
-| `svelte-tailwind` | Svelte 5 + Tailwind CSS v4 |
-| `vue-tailwind` | Vue 3 + Tailwind CSS v4 |
+| Template | Stack | Source |
+| --- | --- | --- |
+| `cloudflare` | Cloudflare Workers + D1/R2 (React 19 + Tailwind, no VPS) | `dulak-cf` (`main`) |
+| `default` | React 19 + vanilla CSS | `dulak` (`main`) |
+| `svelte-vanilla` | Svelte 5 + scoped `<style>` CSS | `dulak` (`template/svelte-vanilla`) |
+| `vue-vanilla` | Vue 3 + scoped `<style>` CSS | `dulak` (`template/vue-vanilla`) |
+| `react-tailwind` | React 19 + Tailwind CSS v4 | `dulak` (`template/react-tailwind`) |
+| `svelte-tailwind` | Svelte 5 + Tailwind CSS v4 | `dulak` (`template/svelte-tailwind`) |
+| `vue-tailwind` | Vue 3 + Tailwind CSS v4 | `dulak` (`template/vue-tailwind`) |
 
 The scaffolder downloads the matching branch from GitHub, strips dev-only
 files, creates `data/` and `.env`, and runs `bun install`.
