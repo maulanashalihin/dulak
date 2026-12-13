@@ -1,42 +1,206 @@
 @import "tailwindcss";
 
-/* Map dark mode to [data-theme="dark"] (boilerplate convention). */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* beUI theme (https://beui.dev/theme.css), verbatim bridge + utilities.
+   Dark follows .dark (toggled with [data-theme="dark"] by inertia.ts). */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
-/* Bridge existing CSS variables (defined in styles.css) to Tailwind theme
-   tokens. `inline` means utilities compile to var(--token) so dark mode
-   auto-switches at runtime without duplicating values. */
 @theme inline {
-	--color-bg: var(--bg);
-	--color-surface: var(--surface);
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
 	--color-border: var(--border);
-	--color-text: var(--text);
-	--color-muted: var(--muted);
-	--color-primary: var(--primary);
-	--color-primary-hover: var(--primary-hover);
-	--color-primary-soft: var(--primary-soft);
-	--color-danger: var(--danger);
+	--color-border-strong: var(--border-strong);
+	--color-neon: var(--neon);
 	--color-success: var(--success);
-	--radius: var(--radius);
-	--shadow-card: var(--shadow);
-	--font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-		"Helvetica Neue", Arial, sans-serif;
+	--color-warning: var(--warning);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
 }
 
-/* --- Base layer --------------------------------------------------------- */
+@theme {
+	--animate-marquee: marquee 30s linear infinite;
+	--animate-marquee-vertical: marquee-vertical 30s linear infinite;
+	--animate-shimmer: shimmer 2.5s linear infinite;
+
+	@keyframes marquee {
+		from {
+			transform: translateX(0);
+		}
+		to {
+			transform: translateX(calc(-100% - var(--gap, 1rem)));
+		}
+	}
+	@keyframes marquee-vertical {
+		from {
+			transform: translateY(0);
+		}
+		to {
+			transform: translateY(calc(-100% - var(--gap, 1rem)));
+		}
+	}
+	@keyframes shimmer {
+		from {
+			background-position: 200% 0;
+		}
+		to {
+			background-position: -200% 0;
+		}
+	}
+}
 
 @layer base {
 	body {
-		@apply bg-bg text-text font-sans antialiased leading-normal;
+		@apply bg-background text-foreground font-sans antialiased;
 		margin: 0;
 	}
 
-	a:hover {
-		text-decoration: underline;
-	}
-
 	:focus-visible {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--ring);
 		outline-offset: 2px;
+	}
+}
+
+@layer utilities {
+	.scrollbar-hide::-webkit-scrollbar {
+		display: none;
+	}
+	.scrollbar-hide {
+		scrollbar-width: none;
+	}
+	.mask-radial-fade {
+		mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%);
+	}
+	.mask-b-fade {
+		mask-image: linear-gradient(to bottom, black 60%, transparent);
+	}
+	.glass {
+		background: var(--glass-bg);
+		backdrop-filter: blur(20px) saturate(160%);
+		border: 1px solid var(--glass-border);
+		box-shadow:
+			0 1px 0 0 rgb(255 255 255 / 0.06) inset,
+			0 24px 60px -24px rgb(0 0 0 / 0.45);
+	}
+	.glass-strong {
+		background: var(--glass-strong-bg);
+		backdrop-filter: blur(16px);
+	}
+	.glass-thin {
+		background: var(--glass-thin-bg);
+		backdrop-filter: blur(12px);
+		border: 1px solid var(--glass-border);
+	}
+	.press {
+		transition: transform 120ms var(--ease-out);
+	}
+	.press:active {
+		transform: scale(0.97);
+	}
+}
+
+/* --- beUI Theme Toggle view transitions -----------------------------------
+   Verbatim from upstream theme-toggle.tsx's injected VT_CSS (ease-out =
+   EASE_OUT_CSS = cubic-bezier(0.16, 1, 0.3, 1)). Static here because the
+   app CSP (style-src 'nonce-…') blocks runtime-injected <style> elements. */
+
+html[data-beui-vt="rect"]::view-transition-old(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+html[data-beui-vt="rect"]::view-transition-new(root) {
+	mix-blend-mode: normal;
+	animation: beui-rect-reveal 400ms ease-out;
+}
+html[data-beui-vt="circle"]::view-transition-old(root),
+html[data-beui-vt="circle-blur"]::view-transition-old(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+html[data-beui-vt="circle"]::view-transition-new(root) {
+	mix-blend-mode: normal;
+	animation: beui-circle-reveal 700ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+html[data-beui-vt="circle-blur"]::view-transition-new(root) {
+	mix-blend-mode: normal;
+	animation: beui-circle-blur-reveal 700ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+html[data-beui-vt="blinds"]::view-transition-old(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+/* Slats: a masked band widens inside every 72px tile, so the new theme opens
+   across the page like a shutter. The band edge has to be a registered custom
+   property - mask-image itself is not animatable, but it re-resolves every
+   frame the property ticks. mask-size fixes the tile at 72px rather than
+   letting a repeating gradient's last stop define it, which is what keeps the
+   20px soft edge from dragging the tile wider than the slat and leaving a
+   feathered gap that never closes; it also means both ends land clean, fully
+   transparent at -20px and fully opaque at 72px. Falling back to no mask
+   (unregistered property, so the var is invalid) reveals the page in one
+   step. */
+@property --beui-vt-slat {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 72px;
+}
+html[data-beui-vt="blinds"]::view-transition-new(root) {
+	mix-blend-mode: normal;
+	mask-image: linear-gradient(
+		90deg,
+		#000 0 var(--beui-vt-slat),
+		transparent calc(var(--beui-vt-slat) + 20px)
+	);
+	mask-size: 72px 100%;
+	mask-repeat: repeat;
+	animation: beui-blinds-reveal 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes beui-rect-reveal {
+	from {
+		clip-path: var(--beui-vt-from, inset(100% 0 0 0));
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+@keyframes beui-circle-reveal {
+	from {
+		clip-path: circle(0% at var(--beui-vt-origin, 50% 100%));
+	}
+	to {
+		clip-path: circle(150% at var(--beui-vt-origin, 50% 100%));
+	}
+}
+@keyframes beui-circle-blur-reveal {
+	from {
+		clip-path: circle(0% at var(--beui-vt-origin, 50% 100%));
+		filter: blur(8px);
+	}
+	to {
+		clip-path: circle(150% at var(--beui-vt-origin, 50% 100%));
+		filter: blur(0px);
+	}
+}
+@keyframes beui-blinds-reveal {
+	from {
+		--beui-vt-slat: -20px;
+	}
+	to {
+		--beui-vt-slat: 72px;
 	}
 }

@@ -9,7 +9,9 @@ The Banjar word for *bored* — a deliberately boring full-stack starter.
 
 A production-shaped, full-stack boilerplate: **Hono** (HTTP) + **bun:sqlite**
 (database) + **Inertia v3 / React 19** (server-driven UI with in-process SSR),
-running entirely on **Bun**. Auth (register / login / logout / forgot-password /
+running entirely on **Bun**, with a **beUI** motion UI ([beui.dev](https://beui.dev/),
+the `@beui` shadcn registry, components in `src/client/components/motion/`).
+Auth (register / login / logout / forgot-password /
 Google OAuth), roles, rate limiting, tus uploads, migrations, tests, and Docker
 are wired end to end.
 
@@ -207,8 +209,10 @@ src/
 │   ├── pages/              # Login, Register, Dashboard, ForgotPassword,
 │   │                       # ResetPassword, Admin, NotFound
 │   ├── components/         # Layout, AuthLayout, Brand, Field
-│   ├── tailwind.css        # @import tailwindcss + @theme inline (token bridge)
-│   └── styles.css          # design-token CSS variables + @keyframes only
+│   ├── tailwind.css        # @import tailwindcss + beUI @theme inline bridge + utilities
+│   ├── styles.css          # beUI theme CSS variables only (verbatim beui.dev/theme.css)
+│   ├── components/motion/  # beUI components (registry copy-paste source)
+│   └── lib/                # beUI helpers (ease, sound, utils, …)
 ├── shared/
 │   ├── types.ts            # User, Role, FlashData, SharedPageProps, Paginated
 │   └── inertia.d.ts        # InertiaConfig augmentation → typed props.auth
@@ -312,23 +316,26 @@ gracefully).
 
 ## Styling
 
-**Tailwind CSS v4** — all component styling uses Tailwind utility classes
-directly in React components (`className="flex items-center gap-2 …"`).
-Design tokens (colors, radius, shadow) are defined as CSS variables in
-`src/client/styles.css` and bridged to Tailwind theme tokens via
+**UI is beUI exclusively** — animated components from the `@beui` shadcn
+registry live in `src/client/components/motion/` (skill:
+`.agents/skills/beui`), styled with Tailwind CSS v4 utility classes directly
+in React components. No boilerplate-era design tokens remain.
+
+The beUI theme (`https://beui.dev/theme.css`) is the single source: CSS
+variables in `src/client/styles.css`, bridged to Tailwind tokens via
 `@theme inline` in `src/client/tailwind.css`, so utilities like
-`bg-surface`, `text-primary`, and `border-border` auto-switch on dark mode
-via `var()` resolution — no duplicated values.
+`bg-background`, `text-foreground`, `bg-card`, and `text-muted-foreground`
+auto-switch on dark mode via `var()` resolution — no duplicated values.
 
-Dark mode uses `[data-theme="dark"]` on `<html>` (set by an inline head
-script to avoid FOUC). The `dark:` variant maps to this attribute, so
-one-off dark overrides use `dark:bg-green-950 dark:text-green-300`.
+Dark mode: an inline head script (`themeBoot` in `src/server/inertia.ts`,
+no-FOUC) sets `[data-theme]` and the `.dark` class on `<html>`; the `dark:`
+variant maps to both. Prefer token utilities over one-off `dark:` overrides.
 
-`src/client/styles.css` holds **only** design-token CSS variables and
-`@keyframes` — no component CSS. New styling is new utility classes in the
-component. The Tailwind CLI (`@tailwindcss/cli`) runs as a pre-build step
-in `src/server/assets.ts` (no PostCSS), outputting `src/client/.tailwind.css`
-which is imported before `styles.css` in `app.tsx`.
+`src/client/styles.css` holds **only** beUI theme variables — no component
+CSS. Layout tweaks go through `className` on beUI components. The Tailwind
+CLI (`@tailwindcss/cli`) runs as a pre-build step in `src/server/assets.ts`
+(no PostCSS), outputting `src/client/.tailwind.css` which is imported before
+`styles.css` in `app.tsx`.
 
 ## Notes / decisions
 - **Bun 1.4+ required** — avatar upload uses `Bun.Image` (decode, resize,

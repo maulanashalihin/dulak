@@ -1,63 +1,62 @@
 /* ---------------------------------------------------------------------------
-   Design tokens + keyframes only.
-   All component styling is done via Tailwind utility classes in the React
-   components. This file defines the CSS custom properties that Tailwind's
-   @theme inline (in tailwind.css) bridges to utility tokens, plus two
-   @keyframes that cannot be expressed as utilities.
-
-   Light/dark via [data-theme] on <html> (set by an inline head script to
-   avoid FOUC; toggled by the dashboard topbar). Defaults to light.
+   beUI theme tokens (https://beui.dev/theme.css) — the only design system.
+   Values are beUI's verbatim: shadcn semantic tokens + beUI extensions.
+   Dark is keyed off .dark (set alongside [data-theme="dark"] by the inline
+   head script in inertia.ts, so both selectors carry the same block).
+   The Tailwind bridge for these variables lives in tailwind.css.
 --------------------------------------------------------------------------- */
 
 :root,
 [data-theme="light"] {
 	color-scheme: light;
-	--bg: #f6f7fb;
-	--surface: #ffffff;
-	--border: #e4e7ef;
-	--text: #1a1d27;
-	--muted: #6b7280;
-	--primary: #059669;
-	--primary-hover: #047857;
-	--primary-soft: #ecfdf5;
-	--danger: #dc2626;
-	--success: #16a34a;
-	--radius: 12px;
-	--shadow:
-		0 1px 2px rgb(16 24 40 / 0.06), 0 8px 24px -8px rgb(16 24 40 / 0.12);
+	/* Base palette */
+	--background: oklch(99% 0 0);
+	--foreground: oklch(15% 0 0);
+	--card: oklch(97% 0 0);
+	--muted-foreground: oklch(50% 0 0);
+	--border: oklch(15% 0 0 / 0.06);
+	/* beUI extensions */
+	--border-strong: oklch(15% 0 0 / 0.12);
+	--accent-fg: oklch(15% 0 0);
+	--neon: oklch(80% 0.22 145);
+	--danger: oklch(62% 0.22 25);
+	--success: oklch(70% 0.18 155);
+	--warning: oklch(78% 0.18 75);
+	--glass-bg: oklch(99% 0 0 / 0.55);
+	--glass-border: oklch(15% 0 0 / 0.08);
+	--glass-strong-bg: rgb(255 255 255 / 0.7);
+	--glass-thin-bg: rgb(255 255 255 / 0.45);
+	/* shadcn semantic tokens */
+	--card-foreground: var(--foreground);
+	--popover: var(--card);
+	--popover-foreground: var(--foreground);
+	--primary: #171717;
+	--primary-foreground: #fafafa;
+	--secondary: var(--card);
+	--secondary-foreground: var(--foreground);
+	--muted: var(--card);
+	--accent: oklch(72% 0.18 195);
+	--accent-foreground: var(--accent-fg);
+	--destructive: var(--danger);
+	--input: var(--border);
+	--ring: var(--border-strong);
 }
 
+.dark,
 [data-theme="dark"] {
 	color-scheme: dark;
-	--bg: #0f1117;
-	--surface: #171a23;
-	--border: #2d3444;
-	--text: #e8eaf2;
-	--muted: #9aa1b2;
-	--primary: #10b981;
-	--primary-hover: #34d399;
-	--primary-soft: #06281f;
-	--shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -8px rgb(0 0 0 / 0.5);
-}
-
-/* --- Keyframes (cannot be Tailwind utilities) ---------------------------- */
-
-@keyframes menu-in {
-	from {
-		opacity: 0;
-		transform: translateY(-4px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
-@keyframes fade-in {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
-	}
+	--background: #151515;
+	--foreground: oklch(96% 0 0);
+	--card: #1c1c1c;
+	--muted-foreground: oklch(62% 0 0);
+	--border: rgb(255 255 255 / 0.05);
+	--border-strong: rgb(255 255 255 / 0.1);
+	--accent: oklch(80% 0.18 195);
+	--accent-fg: #151515;
+	--primary: #f5f5f5;
+	--primary-foreground: #151515;
+	--glass-bg: rgb(28 28 28 / 0.55);
+	--glass-border: rgb(255 255 255 / 0.08);
+	--glass-strong-bg: rgb(28 28 28 / 0.6);
+	--glass-thin-bg: rgb(21 21 21 / 0.45);
 }

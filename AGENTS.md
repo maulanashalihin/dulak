@@ -90,22 +90,24 @@ src/
    `verbatimModuleSyntax` are on. Type-only imports MUST use `import type`.
    No ORM, no loose `any`; queries are parameterized.
 
-7. **UI work follows the design system — never invents a parallel one.**
-   Before creating or editing UI, read `.llm-wiki/wiki/concepts/ui-design-principles.md`
-   and `ui-anti-patterns.md`. Reuse tokens from `styles.css` / `tailwind.css`
-   and existing components; don't reach for AI-default aesthetics (beige,
-   ghost cards, purple gradients, italic serif accents). New styling = new
-   utility classes in the component, per the Tailwind conventions below.
-   Forms use `useForm` + `<form>` from `@inertiajs/react` — see
-   `.llm-wiki/wiki/concepts/concept-inertia-form-patterns.md` for the
-   decision rule and examples.
-
-8. **UI work follows the design system — never invents a parallel one.**
-   Before creating or editing UI, read `.llm-wiki/wiki/concepts/ui-design-principles.md`
-   and `ui-anti-patterns.md`. Reuse tokens from `styles.css` and existing
-   components; don't reach for AI-default aesthetics (beige, ghost cards,
-   purple gradients, italic serif accents). New components add co-located
-   styles per rule 7.
+7. **UI is beUI only — no parallel design system.**
+   All UI uses the beUI components in `src/client/components/motion/` (installed
+   via the `@beui` shadcn registry, skill: `.agents/skills/beui`) and the beUI
+   theme tokens (`https://beui.dev/theme.css`). Token values live in
+   `src/client/styles.css` and are bridged to Tailwind via `@theme inline` in
+   `src/client/tailwind.css` — use beUI/shadcn token utilities only
+   (`bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`,
+   `border-border`, `bg-primary`, `text-destructive`, `bg-success`, …).
+   The old boilerplate Dulak tokens (`--bg`, `--surface`, `--text`, `--muted`,
+   `--primary-soft`, `bg-surface`, `text-muted`, …) are deleted — do not
+   reintroduce them, hardcoded palette colors (emerald/amber/…), or custom
+   component CSS. Compose pages from installed beUI components; layout tweaks
+   via `className` only. Registry-copied files that index arrays assuming
+   presence keep a scoped `// @ts-nocheck` header saying why (Dulak's tsconfig
+   enables `noUncheckedIndexedAccess`, upstream be-ui does not) — every other
+   copied file is type-checked; don't add new blanket suppressions. Field likewise
+   leaves Input's `reserveErrorLine` off by default, so valid forms don't carry a
+   blank 16px line per field. Forms use `useForm` + `<form>` from `@inertiajs/react`.
 
 ## Route conventions
 
@@ -269,20 +271,20 @@ Human developers use `bun run dev` (foreground) — agents use `dev:background`.
 
 ## Style
 
-- **Styling is done with Tailwind utility classes** in React components
-  (`className="flex items-center gap-2 …"`). Do NOT write component CSS in
-  `src/client/styles.css` — that file holds only design-token CSS variables
-  and `@keyframes`. New styling = new utility classes in the component.
-- Design tokens (`--primary`, `--surface`, `--border`, …) are defined in
-  `src/client/styles.css` and bridged to Tailwind theme tokens via
-  `@theme inline` in `src/client/tailwind.css`. Use the token-based
-  utilities (`bg-surface`, `text-primary`, `border-border`, `text-muted`,
-  `bg-primary-soft`, etc.) so dark mode auto-switches via `var()`.
-- Dark mode uses `[data-theme="dark"]` on `<html>` (not
-  `prefers-color-scheme`). Use the `dark:` variant for one-off dark-only
-  overrides: `dark:bg-green-950 dark:text-green-300`.
-- `@keyframes` that cannot be expressed as utilities live in `styles.css`
-  and are referenced via `animate-[name_duration_ease]`.
+- **UI is beUI:** installed animated components in
+  `src/client/components/motion/` + `src/client/lib/`, styled with Tailwind
+  utility classes in React components. Never write component CSS in
+  `src/client/styles.css` — that file holds only the beUI theme CSS variables
+  (verbatim from `https://beui.dev/theme.css`); the `@theme inline` bridge,
+  animations, and glass/press utilities live in `tailwind.css`.
+- Use beUI/shadcn token utilities (`bg-background`, `text-foreground`,
+  `text-muted-foreground`, `border-border`, `bg-card`, `bg-muted`, `bg-primary`,
+  `text-primary-foreground`, `ring-ring`, `bg-success`, `text-destructive`, …)
+  so dark mode auto-switches via `var()`. No hardcoded palette colors, no
+  legacy Dulak tokens (`bg-surface`, `text-muted`, `bg-primary-soft`, …).
+- Dark mode: the inline head script (`themeBoot` in `src/server/inertia.ts`)
+  sets `[data-theme]` + the `.dark` class on `<html>` before paint; the
+  `dark:` variant maps to both. Prefer token utilities over `dark:` overrides.
 - Match the repo's current style: 2-space indent, double quotes, semicolons
   (normalized by the editor/agent formatter; `tests/` and the route files are
   the reference). When editing an existing file, match that file's

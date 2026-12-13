@@ -1,109 +1,121 @@
 import { Head, Link, useForm } from "@inertiajs/react";
 import type { FormEvent } from "react";
+import { Lock, Mail, UserRound, UserPlus } from "lucide-react";
 import AuthLayout from "../components/AuthLayout";
-import Field, { inputClass } from "../components/Field";
+import Field from "../components/Field";
+import { Button } from "@/components/motion/button/base";
+import { StatefulButton } from "@/components/motion/button/stateful";
 
 export default function Register({
-	googleEnabled,
+  googleEnabled,
 }: {
-	googleEnabled: boolean;
+  googleEnabled: boolean;
 }) {
-	const { data, setData, post, processing, errors, clearErrors } = useForm({
-		name: "",
-		email: "",
-		password: "",
-	});
+  const { data, setData, post, processing, errors, clearErrors } = useForm({
+    name: "",
+    email: "",
+    password: "",
+  });
 
-	const submit = (e: FormEvent) => {
-		e.preventDefault();
-		post("/register");
-	};
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    post("/register");
+  };
 
-	return (
-		<AuthLayout>
-			<Head title="Register" />
-			<h1 className="text-[1.6rem] m-0 mb-1 tracking-tight">
-				Create your account
-			</h1>
-			<p className="text-muted mb-5">
-				Start building with the boilerplate in seconds.
-			</p>
+  return (
+    <AuthLayout>
+      <Head title="Register" />
+      <h1 className="m-0 mb-1 text-2xl font-semibold tracking-tight text-foreground">
+        Create your account
+      </h1>
+      <p className="mb-5 text-sm text-muted-foreground">
+        Start building with the boilerplate in seconds.
+      </p>
 
-			{googleEnabled ? (
-				<>
-					<a
-						className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 w-full border border-border rounded-lg bg-surface font-semibold text-sm cursor-pointer transition-colors hover:bg-primary-soft hover:no-underline"
-						href="/auth/google"
-					>
-						Register with Google
-					</a>
-					<div className="flex items-center gap-3 text-muted text-xs my-5">
-						<span className="flex-1 h-px bg-border" />
-						or
-						<span className="flex-1 h-px bg-border" />
-					</div>
-				</>
-			) : null}
+      {googleEnabled ? (
+        <>
+          <Button
+            variant="secondary"
+            size="md"
+            className="w-full rounded-full"
+            onClick={() => {
+              window.location.href = "/auth/google";
+            }}
+          >
+            Register with Google
+          </Button>
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            or
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      ) : null}
 
-			<form onSubmit={submit} noValidate>
-				<Field id="name" label="Name" error={errors.name}>
-					<input
-						id="name"
-						type="text"
-						name="name"
-						autoComplete="name"
-						className={inputClass}
-						value={data.name}
-						onChange={(e) => {
-							clearErrors("name");
-							setData("name", e.target.value);
-						}}
-					/>
-				</Field>
+      <form onSubmit={submit} noValidate>
+        <Field
+          id="name"
+          label="Name"
+          type="text"
+          name="name"
+          autoComplete="name"
+          placeholder="Ada Lovelace"
+          leftIcon={<UserRound className="size-4" />}
+          value={data.name}
+          onChange={(v: string) => {
+            clearErrors("name");
+            setData("name", v);
+          }}
+          error={errors.name}
+        />
 
-				<Field id="email" label="Email" error={errors.email}>
-					<input
-						id="email"
-						type="email"
-						name="email"
-						autoComplete="email"
-						className={inputClass}
-						value={data.email}
-						onChange={(e) => {
-							clearErrors("email");
-							setData("email", e.target.value);
-						}}
-					/>
-				</Field>
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          name="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          leftIcon={<Mail className="size-4" />}
+          value={data.email}
+          onChange={(v: string) => {
+            clearErrors("email");
+            setData("email", v);
+          }}
+          error={errors.email}
+        />
 
-				<Field id="password" label="Password" error={errors.password}>
-					<input
-						id="password"
-						type="password"
-						name="password"
-						autoComplete="new-password"
-						className={inputClass}
-						value={data.password}
-						onChange={(e) => {
-							clearErrors("password");
-							setData("password", e.target.value);
-						}}
-					/>
-					<p className="text-xs text-muted mt-1">At least 8 characters.</p>
-				</Field>
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          name="password"
+          autoComplete="new-password"
+          placeholder="At least 8 characters"
+          leftIcon={<Lock className="size-4" />}
+          value={data.password}
+          onChange={(v: string) => {
+            clearErrors("password");
+            setData("password", v);
+          }}
+          error={errors.password}
+        />
 
-				<button
-					className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 w-full border border-primary rounded-lg bg-primary text-white font-semibold text-sm cursor-pointer transition-colors hover:bg-primary-hover hover:border-primary-hover hover:no-underline disabled:opacity-60 disabled:cursor-not-allowed"
-					type="submit"
-					disabled={processing}
-				>
-					{processing ? "Creating account…" : "Create account"}
-				</button>
-			</form>
+        <StatefulButton
+          type="submit"
+          state={processing ? "loading" : "idle"}
+          loadingText="Creating account…"
+          successText="Created"
+          icon={<UserPlus className="size-4" />}
+          className="w-full"
+        >
+          Create account
+        </StatefulButton>
+      </form>
 
-			<p className="mt-5 text-center text-muted text-sm">
-				Already have an account? <Link href="/login">Log in</Link>
-			</p>
-		</AuthLayout>
-	);
+      <p className="mt-5 text-center text-sm text-muted-foreground">
+        Already have an account? <Link href="/login" className="font-medium text-foreground underline underline-offset-4 hover:opacity-80">Log in</Link>
+      </p>
+    </AuthLayout>
+  );
 }

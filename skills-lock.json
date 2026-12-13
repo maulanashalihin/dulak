@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "beui": {
+      "commit": "7c1450fb3e250463bf2b2c66a93dae9911fdf6f6",
+      "computedHash": "538ee268271b16127367ac78af76ec79b4c21c3e156327f34f778853785ebb0f",
+      "skillPath": "skills/beui/SKILL.md",
+      "source": "starc007/ui-components",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

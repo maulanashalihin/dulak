@@ -3,7 +3,17 @@
   "version": "0.4.0",
   "license": "MIT",
   "description": "Full-stack boilerplate: Hono + bun:sqlite + Inertia v3 (React 19) + Tailwind CSS v4 with auth, roles, SSR, migrations, tests and Docker.",
-  "keywords": ["dulak", "hono", "bun", "inertia", "react", "tailwind", "sqlite", "boilerplate", "ssr"],
+  "keywords": [
+    "dulak",
+    "hono",
+    "bun",
+    "inertia",
+    "react",
+    "tailwind",
+    "sqlite",
+    "boilerplate",
+    "ssr"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/maulanashalihin/dulak.git"
@@ -35,7 +45,13 @@
     "@sinclair/typebox": "^0.34.52",
     "hono": "^5.0.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "@floating-ui/dom": "^1.8.0",
+    "@tanstack/react-virtual": "^3.14.34",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.90.0",
+    "motion": "^15.0.2",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.3",

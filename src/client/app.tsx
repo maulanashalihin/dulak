@@ -100,5 +100,11 @@ createInertiaApp({
 	},
 	title: (title: string) =>
 		title ? `${title} — Dulak` : "Dulak",
-	progress: { color: "#059669" },
+	// beUI --primary: #171717 in light, #f5f5f5 in dark (set by themeBoot).
+	progress: {
+		color:
+			document.documentElement.getAttribute("data-theme") === "dark"
+				? "#f5f5f5"
+				: "#171717",
+	},
 });

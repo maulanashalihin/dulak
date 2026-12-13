@@ -1,32 +1,39 @@
 import type { ReactNode } from "react";
+import { Input } from "@/components/motion/input";
 
-/** Shared Tailwind class string for text inputs inside <Field>. */
-export const inputClass =
-	"w-full px-3 py-2.5 border border-border rounded-lg bg-bg text-text text-[0.95rem] focus:outline-2 focus:outline-primary focus:-outline-offset-1 focus:border-primary";
-
-/** Label + control + inline validation error. */
+/** beUI-backed field: label + animated input + inline validation error. */
 export default function Field({
-	id,
-	label,
-	error,
-	children,
+  id,
+  label,
+  error,
+  reserveErrorLine = false,
+  leftIcon,
+  rightIcon,
+  ...rest
 }: {
-	id: string;
-	label: string;
-	error?: unknown;
-	children: ReactNode;
+  id: string;
+  label: string;
+  error?: unknown;
+  /** Reserve an empty error line (shift-free validation). Default: false —
+   *  leaving it on inflates every field gap by a blank 16px line. */
+  reserveErrorLine?: boolean;
+  leftIcon?: ReactNode;
+  rightIcon?: ReactNode;
+  [key: string]: unknown;
 }) {
-	return (
-		<div className="mb-4">
-			<label htmlFor={id} className="block text-sm font-semibold mb-1.5">
-				{label}
-			</label>
-			{children}
-			{error ? (
-				<p className="text-danger text-xs mt-1.5" role="alert">
-					{String(error)}
-				</p>
-			) : null}
-		</div>
-	);
+  const message =
+    typeof error === "string" ? error : error ? String(error) : undefined;
+  return (
+    <div className="mb-4">
+      <Input
+        id={id}
+        label={label}
+        error={message}
+        reserveErrorLine={reserveErrorLine}
+        leftIcon={leftIcon}
+        rightIcon={rightIcon}
+        {...rest}
+      />
+    </div>
+  );
 }
