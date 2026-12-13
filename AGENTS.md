@@ -109,7 +109,11 @@ src/
    leaves Input's `reserveErrorLine` off by default, so valid forms don't carry a
    blank 16px line per field. Interactive elements use pointer cursors from
    the base rule in `tailwind.css` (mirroring be-ui globals); menu rows use
-   `cursor-pointer` instead of upstream `cursor-default`. Forms use `useForm` + `<form>` from `@inertiajs/react`.
+   `cursor-pointer` instead of upstream `cursor-default`. Mobile/responsive UX
+   is a requirement, not polish: design thumb-first at 360–390px (touch targets
+   ≥40px, no hover-only functionality, 16px inputs on touch, safe-area insets
+   on fixed UI, tables scroll horizontally) and verify touched flows at 390px
+   width before calling UI work done. Forms use `useForm` + `<form>` from `@inertiajs/react`.
 
 ## Route conventions
 
