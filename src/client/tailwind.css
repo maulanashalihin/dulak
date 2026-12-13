@@ -70,6 +70,14 @@
 		margin: 0;
 	}
 
+	/* be-ui globals base rule: interactive elements get a pointer cursor
+	   (Tailwind v4 preflight defaults buttons to `cursor: default`). */
+	button:not(:disabled),
+	[role="button"]:not(:disabled),
+	a {
+		cursor: pointer;
+	}
+
 	:focus-visible {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
