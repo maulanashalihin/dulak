@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import Brand from "./Brand.vue";
+import Card from "./ui/Card.vue";
+import CardContent from "./ui/CardContent.vue";
+import CardHeader from "./ui/CardHeader.vue";
 </script>
 
 <template>
-	<main
-		class="min-h-screen flex items-center justify-center p-6 bg-[radial-gradient(700px_320px_at_50%_-10%,var(--primary-soft),transparent_70%)] bg-bg"
-	>
-		<div
-			class="w-full max-w-[400px] bg-surface border border-border rounded-radius shadow-card p-8"
-		>
-			<div class="flex justify-center mb-6">
-				<Brand href="/" />
-			</div>
-			<slot />
+	<main class="flex min-h-screen items-center justify-center bg-background p-6">
+		<div class="w-full max-w-[420px]">
+			<Card class="rounded-3xl bg-card shadow-xl">
+				<CardHeader class="items-center pb-0">
+					<Brand href="/" />
+				</CardHeader>
+				<CardContent>
+					<slot />
+				</CardContent>
+			</Card>
+			<p class="mt-4 text-center text-xs text-muted-foreground">
+				Bun · Hono · bun:sqlite · Inertia v3
+			</p>
 		</div>
 	</main>
 </template>

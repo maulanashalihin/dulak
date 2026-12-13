@@ -96,9 +96,13 @@ createInertiaApp({
 			render: () => h(App, props),
 		});
 		app.use(plugin);
+		// Inertia v3's adapter does NOT mount a custom-setup app (it only
+		// mounts in its no-setup branches) — setup must mount itself.
+		// Without this, nothing hydrates: no form handlers, no interactivity.
+		app.mount(el);
 		return app;
 	},
 	title: (title: string) =>
 		title ? `${title} — Dulak` : "Dulak",
-	progress: { color: "#059669" },
+	progress: { color: "oklch(72% 0.18 195)" },
 });

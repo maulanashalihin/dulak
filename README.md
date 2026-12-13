@@ -312,17 +312,19 @@ gracefully).
 
 ## Styling
 
-**Tailwind CSS v4** — all component styling uses Tailwind utility classes
-directly in Vue components (`class="flex items-center gap-2 …"`).
-Design tokens (colors, radius, shadow) are defined as CSS variables in
-`src/client/styles.css` and bridged to Tailwind theme tokens via
+**Tailwind CSS v4 + beUI tokens** — all component styling uses Tailwind
+utility classes directly in Vue components (`class="flex items-center gap-2 …"`).
+Design tokens are beUI's verbatim theme (`https://beui.dev/theme.css`) as CSS
+variables in `src/client/styles.css`, bridged to Tailwind theme tokens via
 `@theme inline` in `src/client/tailwind.css`, so utilities like
-`bg-surface`, `text-primary`, and `border-border` auto-switch on dark mode
-via `var()` resolution — no duplicated values.
+`bg-background`, `bg-card`, `text-muted-foreground`, and `border-border`
+auto-switch on dark mode via `var()` resolution — no duplicated values and
+no hardcoded palette colors. beUI primitives are ported natively under
+`src/client/components/ui/` (currently `Button`/`ButtonLink`, with be-ui's
+class maps verbatim in `button.ts`).
 
-Dark mode uses `[data-theme="dark"]` on `<html>` (set by an inline head
-script to avoid FOUC). The `dark:` variant maps to this attribute, so
-one-off dark overrides use `dark:bg-green-950 dark:text-green-300`.
+Dark mode uses `[data-theme="dark"]` + `.dark` on `<html>` (set by an inline
+head script to avoid FOUC). Prefer token utilities over `dark:` overrides.
 
 `src/client/styles.css` holds **only** design-token CSS variables and
 `@keyframes` — no component CSS. New styling is new utility classes in the

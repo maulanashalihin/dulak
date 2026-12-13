@@ -3,6 +3,13 @@ import { Head, router, useForm, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import Layout from "../components/Layout.vue";
 import Field from "../components/Field.vue";
+import Avatar from "../components/ui/Avatar.vue";
+import Badge from "../components/ui/Badge.vue";
+import Button from "../components/ui/Button.vue";
+import Card from "../components/ui/Card.vue";
+import CardContent from "../components/ui/CardContent.vue";
+import CardHeader from "../components/ui/CardHeader.vue";
+import CardTitle from "../components/ui/CardTitle.vue";
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
@@ -85,196 +92,121 @@ function submitInfo() {
 function submitPass() {
 	pass.value.post("/profile/password");
 }
-
-function initials(name: string): string {
-	return (
-		name
-			.split(/\s+/)
-			.filter(Boolean)
-			.slice(0, 2)
-			.map((s) => s[0]?.toUpperCase() ?? "")
-			.join("") || "?"
-	);
-}
-
-const inputClass =
-	"w-full px-3 py-2.5 border border-border rounded-lg bg-bg text-text text-[0.95rem] focus:outline-2 focus:outline-primary focus:-outline-offset-1 focus:border-primary";
-
-const btnPrimary =
-	"inline-flex items-center justify-center gap-1.5 px-4 py-2.5 border border-primary rounded-lg bg-primary text-white font-semibold text-sm cursor-pointer transition-colors hover:bg-primary-hover hover:border-primary-hover hover:no-underline disabled:opacity-60 disabled:cursor-not-allowed";
 </script>
 
 <template>
 	<Head><title>Profile</title></Head>
 
 	<Layout v-if="user">
-		<h1 class="text-[1.6rem] m-0 mb-1 tracking-tight">Profile</h1>
-		<p class="text-muted mb-3">
+		<h1 class="mb-1.5 text-2xl font-semibold tracking-tight text-foreground">
+			Profile
+		</h1>
+		<p class="mb-3 text-muted-foreground">
 			Manage your account — avatar, profile information and password.
 		</p>
 
-		<div class="grid grid-cols-[300px_1fr] gap-5 items-start max-md:grid-cols-1">
+		<div class="grid grid-cols-[300px_1fr] items-start gap-5 max-md:grid-cols-1">
 			<aside class="flex flex-col gap-4">
-				<section
-					class="bg-surface border border-border rounded-radius p-6 flex flex-col items-center text-center gap-2"
-				>
-					<img
-						v-if="user.avatarUrl"
-						class="w-11 h-11 rounded-full object-cover"
-						:src="user.avatarUrl"
-						alt=""
-					/>
-					<span
-						v-else
-						class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-primary text-white text-sm font-bold shrink-0"
-						aria-hidden="true"
-					>
-						{{ initials(user.name) }}
-					</span>
-					<h2 class="m-0 text-[1.1rem]">{{ user.name }}</h2>
-					<p class="text-muted m-0">{{ user.email }}</p>
-					<div class="flex items-center justify-center gap-2 flex-wrap">
-						<span
-							class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold capitalize bg-primary-soft text-primary"
-						>
-							{{ user.role }}
-						</span>
-						<span class="text-muted text-sm">
-							Member since {{ formatDate(user.createdAt) }}
-						</span>
-					</div>
-
-					<div class="flex flex-col items-center gap-2 w-full mt-3">
-						<input
-							ref="inputRef"
-							type="file"
-							accept="image/png,image/jpeg,image/gif,image/webp"
-							hidden
-							@change="onFile"
+				<Card>
+					<CardContent class="flex flex-col items-center gap-2 text-center">
+						<Avatar
+							:src="user.avatarUrl ?? undefined"
+							:name="user.name"
+							size="lg"
 						/>
-						<button
-							type="button"
-							:class="btnPrimary"
-							:disabled="phase === 'uploading'"
-							@click="inputRef?.click()"
-						>
-						{{
-							phase === "uploading" ? "Uploading…" : "Change avatar"
-						}}
-						</button>
-						<span v-if="selectedName" class="text-muted text-sm">
-							{{ selectedName }}
-						</span>
-						<p v-if="message" class="text-[#b91c1c] text-sm m-0">{{ message }}</p>
-						<div
-							v-if="phase === 'uploading'"
-							class="mt-4 h-2 rounded-full bg-border overflow-hidden"
-							role="progressbar"
-							:aria-valuenow="progress"
-							aria-valuemin="0"
-							aria-valuemax="100"
-						>
-							<div
-								class="h-full rounded-full bg-primary transition-[width] duration-[120ms] ease-out"
-								:style="{ width: `${progress}%` }"
-							></div>
+						<CardTitle as="h2" class="text-lg font-semibold">
+							{{ user.name }}
+						</CardTitle>
+						<p class="m-0 text-sm text-muted-foreground">{{ user.email }}</p>
+						<div class="flex flex-wrap items-center justify-center gap-2">
+							<Badge
+								:status="user.role === 'admin' ? 'warning' : 'neutral'"
+								size="sm"
+								:show-icon="false"
+								class="capitalize"
+							>
+								{{ user.role }}
+							</Badge>
+							<span class="text-sm text-muted-foreground">
+								Member since {{ formatDate(user.createdAt) }}
+							</span>
 						</div>
-						<p v-if="phase === 'done'" class="text-green-700 font-semibold mt-3 m-0">
-							Avatar updated.
-						</p>
-					</div>
-				</section>
+
+						<div class="mt-3 flex w-full flex-col items-center gap-2">
+							<input
+								ref="inputRef"
+								type="file"
+								accept="image/png,image/jpeg,image/gif,image/webp"
+								hidden
+								@change="onFile"
+							/>
+							<Button
+								type="button"
+								:disabled="phase === 'uploading'"
+								@click="inputRef?.click()"
+							>
+								{{
+									phase === "uploading" ? "Uploading…" : "Change avatar"
+								}}
+							</Button>
+							<span v-if="selectedName" class="text-sm text-muted-foreground">
+								{{ selectedName }}
+							</span>
+							<p v-if="message" class="m-0 text-sm text-destructive">
+								{{ message }}
+							</p>
+							<div
+								v-if="phase === 'uploading'"
+								class="mt-4 h-2 w-full overflow-hidden rounded-full bg-muted"
+								role="progressbar"
+								:aria-valuenow="progress"
+								aria-valuemin="0"
+								aria-valuemax="100"
+							>
+								<div
+									class="h-full rounded-full bg-primary transition-[width] duration-[120ms] ease-out"
+									:style="{ width: `${progress}%` }"
+								></div>
+							</div>
+							<p v-if="phase === 'done'" class="m-0 mt-3 font-semibold text-success">
+								Avatar updated.
+							</p>
+						</div>
+					</CardContent>
+				</Card>
 			</aside>
 
 			<div class="flex flex-col gap-5">
-				<section class="bg-surface border border-border rounded-radius p-6">
-					<h2 class="text-[1.1rem] m-0 mb-3">Profile information</h2>
-					<form @submit.prevent="submitInfo" novalidate>
-						<Field id="name" label="Name" :error="info.errors.name">
-							<input
-								id="name"
-								type="text"
-								name="name"
-								autocomplete="name"
-								:class="inputClass"
-								v-model="info.name"
-								@change="info.clearErrors('name')"
-							/>
-						</Field>
-						<Field id="email" label="Email" :error="info.errors.email">
-							<input
-								id="email"
-								type="email"
-								name="email"
-								autocomplete="email"
-								:class="inputClass"
-								v-model="info.email"
-								@change="info.clearErrors('email')"
-							/>
-						</Field>
-						<button
-							:class="btnPrimary"
-							type="submit"
-							:disabled="info.processing"
-						>
-							{{ info.processing ? "Saving…" : "Save changes" }}
-						</button>
-					</form>
-				</section>
+				<Card>
+					<CardHeader>
+						<CardTitle as="h2">Profile information</CardTitle>
+					</CardHeader>
+					<CardContent>
+						<form @submit.prevent="submitInfo" novalidate>
+							<Field id="name" label="Name" type="text" name="name" autocomplete="name" :error="info.errors.name" :model-value="info.name" @update:model-value="info.name = $event" @change="info.clearErrors('name')" />
+							<Field id="email" label="Email" type="email" name="email" autocomplete="email" :error="info.errors.email" :model-value="info.email" @update:model-value="info.email = $event" @change="info.clearErrors('email')" />
+							<Button type="submit" :disabled="info.processing">
+								{{ info.processing ? "Saving…" : "Save changes" }}
+							</Button>
+						</form>
+					</CardContent>
+				</Card>
 
-				<section class="bg-surface border border-border rounded-radius p-6">
-					<h2 class="text-[1.1rem] m-0 mb-3">Change password</h2>
-					<form @submit.prevent="submitPass" novalidate>
-						<Field
-							id="currentPassword"
-							label="Current password"
-							:error="pass.errors.currentPassword"
-						>
-							<input
-								id="currentPassword"
-								type="password"
-								name="currentPassword"
-								autocomplete="current-password"
-								:class="inputClass"
-								v-model="pass.currentPassword"
-								@change="pass.clearErrors('currentPassword')"
-							/>
-						</Field>
-						<Field id="password" label="New password" :error="pass.errors.password">
-							<input
-								id="password"
-								type="password"
-								name="password"
-								autocomplete="new-password"
-								:class="inputClass"
-								v-model="pass.password"
-								@change="pass.clearErrors('password')"
-							/>
-						</Field>
-						<Field
-							id="passwordConfirmation"
-							label="Confirm new password"
-							:error="pass.errors.passwordConfirmation"
-						>
-							<input
-								id="passwordConfirmation"
-								type="password"
-								name="passwordConfirmation"
-								autocomplete="new-password"
-								:class="inputClass"
-								v-model="pass.passwordConfirmation"
-								@change="pass.clearErrors('passwordConfirmation')"
-							/>
-						</Field>
-						<button
-							:class="btnPrimary"
-							type="submit"
-							:disabled="pass.processing"
-						>
-							{{ pass.processing ? "Updating…" : "Update password" }}
-						</button>
-					</form>
-				</section>
+				<Card>
+					<CardHeader>
+						<CardTitle as="h2">Change password</CardTitle>
+					</CardHeader>
+					<CardContent>
+						<form @submit.prevent="submitPass" novalidate>
+							<Field id="currentPassword" label="Current password" type="password" name="currentPassword" autocomplete="current-password" :error="pass.errors.currentPassword" :model-value="pass.currentPassword" @update:model-value="pass.currentPassword = $event" @change="pass.clearErrors('currentPassword')" />
+							<Field id="password" label="New password" type="password" name="password" autocomplete="new-password" :error="pass.errors.password" :model-value="pass.password" @update:model-value="pass.password = $event" @change="pass.clearErrors('password')" />
+							<Field id="passwordConfirmation" label="Confirm new password" type="password" name="passwordConfirmation" autocomplete="new-password" :error="pass.errors.passwordConfirmation" :model-value="pass.passwordConfirmation" @update:model-value="pass.passwordConfirmation = $event" @change="pass.clearErrors('passwordConfirmation')" />
+							<Button type="submit" :disabled="pass.processing">
+								{{ pass.processing ? "Updating…" : "Update password" }}
+							</Button>
+						</form>
+					</CardContent>
+				</Card>
 			</div>
 		</div>
 	</Layout>

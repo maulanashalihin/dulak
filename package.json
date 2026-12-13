@@ -43,7 +43,9 @@
     "@inertiajs/vue3": "^3.8.0",
     "@sinclair/typebox": "^0.34.52",
     "@vue/server-renderer": "^3.5.43",
+    "clsx": "^2.1.1",
     "hono": "^5.0.0",
+    "tailwind-merge": "^3.7.3",
     "vue": "^3.5.43"
   },
   "devDependencies": {

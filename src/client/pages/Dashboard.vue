@@ -2,6 +2,10 @@
 import { Head, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 import Layout from "../components/Layout.vue";
+import Card from "../components/ui/Card.vue";
+import CardContent from "../components/ui/CardContent.vue";
+import CardHeader from "../components/ui/CardHeader.vue";
+import CardTitle from "../components/ui/CardTitle.vue";
 import type { DashboardStats } from "../../shared/types";
 
 const props = defineProps<{ stats: DashboardStats }>();
@@ -22,83 +26,89 @@ function formatDate(iso: string): string {
 	<Head><title>Dashboard</title></Head>
 
 	<Layout v-if="user">
-		<h1 class="text-[1.6rem] m-0 mb-1 tracking-tight">Dashboard</h1>
-		<p class="text-muted mb-3">
+		<h1 class="mb-1.5 text-2xl font-semibold tracking-tight text-foreground">
+			Dashboard
+		</h1>
+		<p class="mb-3 text-muted-foreground">
 			You are signed in as <strong>{{ user.email }}</strong> — this page is
 			server-rendered, database-backed, and hydrated by Inertia v3.
 		</p>
 
 		<section
-			class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4 my-6"
+			class="my-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4"
 		>
-			<div
-				class="bg-surface border border-border rounded-radius p-5 flex flex-col items-start gap-1"
-			>
-				<span class="text-xl font-bold">{{ props.stats.userCount }}</span>
-				<span class="text-[0.82rem] text-muted">Total users</span>
-			</div>
-			<div
-				class="bg-surface border border-border rounded-radius p-5 flex flex-col items-start gap-1"
-			>
-				<span class="text-xl font-bold capitalize">{{ user.role }}</span>
-				<span class="text-[0.82rem] text-muted">Role</span>
-			</div>
-			<div
-				class="bg-surface border border-border rounded-radius p-5 flex flex-col items-start gap-1"
-			>
-				<span class="text-xl font-bold">{{ formatDate(user.createdAt) }}</span>
-				<span class="text-[0.82rem] text-muted">Member since</span>
-			</div>
+			<Card size="compact">
+				<CardContent>
+					<span class="block text-xl font-bold text-foreground">{{
+						props.stats.userCount
+					}}</span>
+					<span class="block text-muted-foreground">Total users</span>
+				</CardContent>
+			</Card>
+			<Card size="compact">
+				<CardContent>
+					<span class="block text-xl font-bold capitalize text-foreground">{{
+						user.role
+					}}</span>
+					<span class="block text-muted-foreground">Role</span>
+				</CardContent>
+			</Card>
+			<Card size="compact">
+				<CardContent>
+					<span class="block text-xl font-bold text-foreground">{{
+						formatDate(user.createdAt)
+					}}</span>
+					<span class="block text-muted-foreground">Member since</span>
+				</CardContent>
+			</Card>
 		</section>
 
-		<section class="bg-surface border border-border rounded-radius p-6">
-			<h2 class="text-[1.1rem] m-0 mb-3">Recent users</h2>
-			<div class="overflow-x-auto">
-				<table class="w-full border-collapse text-sm">
-					<thead>
-						<tr>
-							<th
-								class="text-left px-3 py-2.5 border-b border-border whitespace-nowrap text-muted text-xs uppercase tracking-wider bg-bg"
+		<Card>
+			<CardHeader>
+				<CardTitle as="h2">Recent users</CardTitle>
+			</CardHeader>
+			<CardContent>
+				<div class="overflow-x-auto">
+					<table class="w-full border-collapse text-sm">
+						<thead>
+							<tr>
+								<th
+									class="whitespace-nowrap border-b border-border bg-background px-3 py-2.5 text-left text-xs uppercase tracking-wider text-muted-foreground"
+								>
+									Name
+								</th>
+								<th
+									class="whitespace-nowrap border-b border-border bg-background px-3 py-2.5 text-left text-xs uppercase tracking-wider text-muted-foreground"
+								>
+									Email
+								</th>
+								<th
+									class="whitespace-nowrap border-b border-border bg-background px-3 py-2.5 text-left text-xs uppercase tracking-wider text-muted-foreground"
+								>
+									Joined
+								</th>
+							</tr>
+						</thead>
+						<tbody class="[&>tr:last-child>td]:border-b-0">
+							<tr
+								v-for="u in props.stats.recentUsers"
+								:key="u.id"
+								class="transition-colors hover:bg-muted"
 							>
-								Name
-							</th>
-							<th
-								class="text-left px-3 py-2.5 border-b border-border whitespace-nowrap text-muted text-xs uppercase tracking-wider bg-bg"
-							>
-								Email
-							</th>
-							<th
-								class="text-left px-3 py-2.5 border-b border-border whitespace-nowrap text-muted text-xs uppercase tracking-wider bg-bg"
-							>
-								Joined
-							</th>
-						</tr>
-					</thead>
-					<tbody class="[&>tr:last-child>td]:border-b-0">
-						<tr
-							v-for="u in props.stats.recentUsers"
-							:key="u.id"
-							class="transition-colors hover:bg-primary-soft"
-						>
-							<td
-								class="text-left px-3 py-2.5 border-b border-border whitespace-nowrap"
-							>
-								{{ u.name }}
-							</td>
-							<td
-								class="text-left px-3 py-2.5 border-b border-border whitespace-nowrap"
-							>
-								{{ u.email }}
-							</td>
-							<td
-								class="text-left px-3 py-2.5 border-b border-border whitespace-nowrap"
-							>
-								{{ formatDate(u.createdAt) }}
-							</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
-		</section>
+								<td class="whitespace-nowrap border-b border-border px-3 py-2.5 text-left">
+									{{ u.name }}
+								</td>
+								<td class="whitespace-nowrap border-b border-border px-3 py-2.5 text-left">
+									{{ u.email }}
+								</td>
+								<td class="whitespace-nowrap border-b border-border px-3 py-2.5 text-left">
+									{{ formatDate(u.createdAt) }}
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</CardContent>
+		</Card>
 	</Layout>
 </template>
