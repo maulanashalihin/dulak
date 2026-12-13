@@ -1,8 +1,8 @@
 {
   "name": "create-dulak",
-  "version": "0.5.4",
+  "version": "0.6.1",
   "license": "MIT",
-  "description": "Scaffold a new Dulak project — Hono + bun:sqlite + Inertia v3 boilerplate with template selection (React/Svelte/Vue, vanilla CSS/Tailwind).",
+  "description": "Scaffold a new Dulak project — Bun + bun:sqlite + Inertia v3, or Cloudflare Workers + D1/R2 via dulak-cf, with template selection (React/Svelte/Vue, vanilla CSS/Tailwind).",
   "keywords": [
     "dulak",
     "hono",
