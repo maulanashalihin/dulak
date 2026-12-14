@@ -18,14 +18,27 @@ const stats = [
 
 <script>
   const els = document.querySelectorAll<HTMLElement>(".dl-stat-value[data-count]");
+  // beUI EASE_OUT = cubic-bezier(0.16, 1, 0.3, 1), solved by bisection.
+  const easeOutBeui = (p: number) => {
+    if (p <= 0) return 0;
+    if (p >= 1) return 1;
+    let lo = 0, hi = 1, t = p;
+    for (let i = 0; i < 24; i++) {
+      t = (lo + hi) / 2;
+      const u = 1 - t;
+      const x = 3 * u * u * t * 0.16 + 3 * u * t * t * 0.3 + t * t * t;
+      if (x < p) lo = t; else hi = t;
+    }
+    const u = 1 - t;
+    return 3 * u * u * t + 3 * u * t * t + t * t * t;
+  };
   const run = (el: HTMLElement) => {
     const target = Number(el.dataset.count || "0");
     const t0 = performance.now();
     const dur = 1200;
     const tick = (now: number) => {
       const p = Math.min(1, (now - t0) / dur);
-      const eased = 1 - Math.pow(1 - p, 3);
-      el.textContent = String(Math.round(target * eased));
+      el.textContent = String(Math.round(target * easeOutBeui(p)));
       if (p < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -44,51 +57,36 @@ const stats = [
 </script>
 
 <style>
+  /* beUI card: rounded-2xl, hairline, flat fill, no shadow/glow. */
   .dl-stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 1px;
-    background: #1a2330;
-    border: 1px solid #1a2330;
-    border-radius: 1rem;
+    background: var(--dl-line-soft);
+    border: 1px solid var(--dl-line-soft);
+    border-radius: 16px;
     overflow: hidden;
     max-width: 780px;
     margin: 4.5rem auto;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
   }
   .dl-stat {
-    background: linear-gradient(180deg, #0e141b, #0b0f14);
+    background: var(--dl-card);
     padding: 1.6rem 1rem;
     text-align: center;
-    position: relative;
-  }
-  .dl-stat::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 20%;
-    right: 20%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.4), transparent);
-    opacity: 0;
-    transition: opacity 0.4s ease;
-  }
-  .dl-stat:hover::after {
-    opacity: 1;
   }
   .dl-stat-value {
     display: block;
-    font-size: 2.1rem;
-    font-weight: 750;
-    letter-spacing: -0.03em;
-    color: #34d399;
+    font-family: var(--dl-display);
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--dl-ink);
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 26px rgba(52, 211, 153, 0.35);
   }
   .dl-stat-label {
     display: block;
     margin-top: 0.3rem;
     font-size: 0.82rem;
-    color: #8b95a5;
+    color: var(--dl-muted);
   }
 </style>

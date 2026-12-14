@@ -25,6 +25,10 @@ import Faq from "../components/Faq.astro";
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="/og-image.webp" />
     <link rel="icon" href="/favicon.svg" />
+    <script is:inline>
+      // Scroll-reveal starts hidden only when JS can reveal it (.js-rv).
+      document.documentElement.classList.add("js-rv");
+    </script>
   </head>
   <body>
     <header class="dl-nav">
@@ -34,6 +38,7 @@ import Faq from "../components/Faq.astro";
           <span>Dulak</span>
         </a>
         <nav class="dl-nav-links">
+          <span class="dl-nav-pill" aria-hidden="true"></span>
           <a href="/getting-started/introduction/">Docs</a>
           <a href="/blog/">Notes</a>
           <a href="https://github.com/maulanashalihin/dulak" target="_blank" rel="noreferrer">GitHub</a>
@@ -105,6 +110,32 @@ import Faq from "../components/Faq.astro";
       const onScroll = () => nav?.classList.toggle("scrolled", window.scrollY > 12);
       onScroll();
       window.addEventListener("scroll", onScroll, { passive: true });
+      // SharedLayoutBg port: one neutral pill glides between nav links
+      // (skipped under reduced motion and on the touch layout).
+      const navLinks = document.querySelector(".dl-nav-links");
+      const navPill = navLinks?.querySelector(".dl-nav-pill");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (navLinks && navPill && !reducedMotion) {
+        const placePill = (link) => {
+          navPill.style.width = link.offsetWidth + "px";
+          navPill.style.height = link.offsetHeight + "px";
+          navPill.style.transform = `translate(${link.offsetLeft}px, -50%)`;
+          navPill.style.opacity = "1";
+        };
+        const hidePill = () => { navPill.style.opacity = "0"; };
+        navLinks.querySelectorAll("a").forEach((link) => {
+          link.addEventListener("pointerenter", () => placePill(link));
+          link.addEventListener("focus", () => placePill(link));
+        });
+        navLinks.addEventListener("pointerleave", hidePill);
+        navLinks.addEventListener("focusout", (e) => {
+          if (!navLinks.contains(e.relatedTarget)) hidePill();
+        });
+        window.addEventListener("resize", () => {
+          const active = navLinks.querySelector(":hover, :focus-visible");
+          if (active) placePill(active); else hidePill();
+        }, { passive: true });
+      }
     </script>
   </body>
 </html>

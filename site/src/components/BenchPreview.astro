@@ -72,6 +72,7 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
     ))}
 
     <div class="dl-bench-chips" role="group" aria-label="Benchmark endpoint">
+      <span class="dl-bench-chip-pill" aria-hidden="true"></span>
       {endpoints.map((e, i) => (
         <button
           type="button"
@@ -123,6 +124,21 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
 
     const fmt = (v, dec) => (dec || !Number.isInteger(v) ? v.toFixed(1) : String(Math.round(v)));
 
+    // beUI EASE_OUT = cubic-bezier(0.16, 1, 0.3, 1), solved by bisection.
+    function easeOutBeui(p) {
+      if (p <= 0) return 0;
+      if (p >= 1) return 1;
+      let lo = 0, hi = 1, t = p;
+      for (let i = 0; i < 24; i++) {
+        t = (lo + hi) / 2;
+        const u = 1 - t;
+        const x = 3 * u * u * t * 0.16 + 3 * u * t * t * 0.3 + t * t * t;
+        if (x < p) lo = t; else hi = t;
+      }
+      const u = 1 - t;
+      return 3 * u * u * t + 3 * u * t * t + t * t * t;
+    }
+
     function countTo(el, key, to, dec) {
       const from = Number(el.dataset.v || to);
       el.dataset.v = to;
@@ -130,9 +146,8 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
       if (reduced) { el.textContent = fmtTo(to); return; }
       const t0 = performance.now();
       const tick = (now) => {
-        const p = Math.min(1, (now - t0) / 900);
-        const eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = fmtTo(from + (to - from) * eased);
+        const p = Math.min(1, (now - t0) / 1100);
+        el.textContent = fmtTo(from + (to - from) * easeOutBeui(p));
         if (p < 1) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -159,7 +174,19 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
         c.classList.toggle("active", on);
         c.setAttribute("aria-pressed", on ? "true" : "false");
       });
+      placeChipPill(chips[i]);
     }
+
+    // beUI Tabs pill port: one accent pill glides between chips,
+    // including across wrapped rows (translate + width + height).
+    const chipPill = panel.querySelector(".dl-bench-chip-pill");
+    function placeChipPill(chip) {
+      if (!chipPill || !chip) return;
+      chipPill.style.width = chip.offsetWidth + "px";
+      chipPill.style.height = chip.offsetHeight + "px";
+      chipPill.style.transform = `translate(${chip.offsetLeft}px, ${chip.offsetTop}px)`;
+    }
+    window.addEventListener("resize", () => placeChipPill(chips[current]), { passive: true });
 
     function startProgress() {
       if (reduced || !progressEl) return;
@@ -199,6 +226,7 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
     panel.addEventListener("focusin", stop);
     panel.addEventListener("focusout", () => { if (running) cycle(); });
 
+    placeChipPill(chips[0]);
     if ("IntersectionObserver" in window) {
       new IntersectionObserver((es) => {
         es.forEach((e) => {
@@ -221,35 +249,26 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
     font-size: 0.72rem;
     letter-spacing: 0.28em;
     text-transform: uppercase;
-    color: var(--dl-accent);
+    color: var(--dl-muted);
     margin: 0 0 0.9rem;
   }
   .dl-bench .dl-section-sub code {
     font-family: var(--dl-mono);
     font-size: 0.82em;
-    background: #05080b;
-    border: 1px solid #223041;
+    background: #101010;
+    border: 1px solid var(--dl-line);
     border-radius: 0.4rem;
     padding: 0.08rem 0.4rem;
-    color: #34d399;
+    color: var(--dl-ink);
     white-space: nowrap;
   }
+  /* beUI card: rounded-2xl, hairline, flat fill, no glow line. */
   .dl-bench-panel {
-    position: relative;
     border: 1px solid var(--dl-line);
-    border-radius: 1rem;
-    padding: 1.5rem 1.5rem 1.1rem;
-    background: linear-gradient(180deg, #0e141c, #090d12);
+    border-radius: 16px;
+    padding: 1.25rem 1.25rem 1rem;
+    background: var(--dl-card);
     overflow: hidden;
-  }
-  .dl-bench-panel::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 12%;
-    right: 12%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.65), transparent);
   }
   .dl-bench-head {
     display: flex;
@@ -272,7 +291,7 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   }
   .dl-bench-lead { color: var(--dl-ink); font-weight: 600; }
   .dl-bench-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
-  .dot-dulak { background: #34d399; box-shadow: 0 0 10px rgba(52, 211, 153, 0.55); }
+  .dot-dulak { background: #34d399; }
   .dot-go { background: #6ea8d8; }
   .dot-rust { background: #d98e5f; }
   .dot-lgo { background: #4a86c5; }
@@ -335,9 +354,10 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   .dl-bench-fill {
     height: 100%;
     border-radius: 999px;
-    transition: width 1.1s cubic-bezier(0.22, 0.8, 0.24, 1);
+    /* beUI EASE_OUT, synced with the number count. */
+    transition: width 1.1s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .row-dulak .dl-bench-fill { background: linear-gradient(90deg, #059669, #34d399); box-shadow: 0 0 16px rgba(52, 211, 153, 0.35); }
+  .row-dulak .dl-bench-fill { background: #34d399; }
   .row-go .dl-bench-fill { background: #6ea8d8; }
   .row-rust .dl-bench-fill { background: #d98e5f; }
   .row-lgo .dl-bench-fill { background: #4a86c5; }
@@ -353,31 +373,55 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   }
   .dl-bench-value [data-value] { color: var(--dl-ink); }
   .dl-bench-unit { color: var(--dl-faint); font-size: 0.74rem; margin-left: 0.3rem; font-weight: 400; }
-  .dl-bench-row.is-winner .dl-bench-name { color: var(--dl-ink); font-weight: 700; }
-  .dl-bench-row.row-dulak.is-winner .dl-bench-value [data-value] { color: #34d399; }
+  .dl-bench-row.is-winner .dl-bench-name { color: var(--dl-ink); font-weight: 600; }
+  /* The winner's number is a data signal — accent, whichever stack wins. */
+  .dl-bench-row.is-winner .dl-bench-value [data-value] { color: var(--dl-accent); }
+  /* beUI Tabs pill list: tray surface, p-1, one accent pill gliding
+     between triggers (positioned by the script). */
   .dl-bench-chips {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: 2px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px;
+    border: 1px solid var(--dl-line);
+    border-radius: 24px;
+    background: var(--dl-bg);
     margin-top: 1.3rem;
   }
+  .dl-bench-chip-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 999px;
+    background: var(--dl-accent-deep);
+    pointer-events: none;
+    transition:
+      transform 0.38s var(--dl-ease-layout),
+      width 0.38s var(--dl-ease-layout),
+      height 0.38s var(--dl-ease-layout);
+  }
   .dl-bench-chip {
-    font-family: var(--dl-mono);
-    font-size: 0.74rem;
+    position: relative;
+    z-index: 1;
+    font-family: var(--dl-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
     padding: 0.4rem 0.8rem;
     border-radius: 999px;
-    border: 1px solid #263041;
-    background: rgba(15, 17, 23, 0.6);
-    color: #9aa4b2;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--dl-muted);
     cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    transition: color 0.2s ease, transform 0.12s var(--dl-ease-out);
   }
-  .dl-bench-chip:hover { color: var(--dl-ink); border-color: rgba(52, 211, 153, 0.4); }
-  .dl-bench-chip:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+  .dl-bench-chip:hover { color: var(--dl-ink); }
+  .dl-bench-chip:active { transform: scale(0.97); }
+  .dl-bench-chip:focus-visible { outline: 2px solid var(--dl-accent-deep); outline-offset: 2px; }
   .dl-bench-chip.active {
-    color: #34d399;
-    border-color: rgba(52, 211, 153, 0.55);
-    background: rgba(5, 150, 105, 0.12);
+    color: var(--dl-accent-fg);
   }
   .dl-bench-progress {
     height: 2px;
@@ -388,7 +432,7 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   }
   .dl-bench-progress-fill {
     height: 100%;
-    background: rgba(52, 211, 153, 0.7);
+    background: color-mix(in srgb, var(--dl-ink) 70%, transparent);
     transform-origin: left;
     transform: scaleX(0);
   }
@@ -406,11 +450,11 @@ const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof t
   .dl-bench-note code {
     font-family: var(--dl-mono);
     font-size: 0.85em;
-    background: #05080b;
-    border: 1px solid #223041;
+    background: #101010;
+    border: 1px solid var(--dl-line);
     border-radius: 0.4rem;
     padding: 0.08rem 0.4rem;
-    color: #34d399;
+    color: var(--dl-ink);
     white-space: nowrap;
   }
 

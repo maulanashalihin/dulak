@@ -21,14 +21,13 @@
 
 <style>
   .dl-cf { max-width: 860px; margin: 0 auto 5rem; padding: 0 1.5rem; }
+  /* beUI large container: rounded-3xl, hairline, flat card fill. */
   .dl-cf-inner {
     text-align: center;
     padding: 2.8rem 1.5rem;
-    border: 1px solid rgba(52, 211, 153, 0.28);
-    border-radius: 1.2rem;
-    background:
-      radial-gradient(520px 220px at 50% 0%, rgba(5, 150, 105, 0.14), transparent 70%),
-      linear-gradient(180deg, #0d1319, #070b0f);
+    border: 1px solid var(--dl-line);
+    border-radius: 24px;
+    background: var(--dl-card);
   }
   .dl-cf-pill {
     display: inline-block;
@@ -36,23 +35,23 @@
     font-size: 0.72rem;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: var(--dl-accent);
-    border: 1px solid rgba(52, 211, 153, 0.35);
+    color: var(--dl-muted);
+    border: 1px solid var(--dl-line);
     border-radius: 999px;
     padding: 0.35rem 0.9rem;
     margin-bottom: 1rem;
-    background: rgba(5, 150, 105, 0.1);
+    background: transparent;
   }
-  .dl-cf .dl-section-sub a { color: #34d399; font-weight: 600; text-decoration: none; }
+  .dl-cf .dl-section-sub a { color: var(--dl-accent); font-weight: 600; text-decoration: none; }
   .dl-cf .dl-section-sub a:hover { text-decoration: underline; }
   .dl-cf .dl-section-sub code {
     font-family: var(--dl-mono);
     font-size: 0.85em;
-    background: #05080b;
-    border: 1px solid #223041;
+    background: #101010;
+    border: 1px solid var(--dl-line);
     border-radius: 0.4rem;
     padding: 0.1rem 0.45rem;
-    color: #34d399;
+    color: var(--dl-ink);
     white-space: nowrap;
   }
   .dl-cf-actions {
@@ -66,25 +65,26 @@
   .dl-cf-btn {
     display: inline-flex;
     align-items: center;
-    padding: 0.75rem 1.6rem;
-    border-radius: 0.6rem;
-    font-weight: 650;
-    font-size: 0.93rem;
+    justify-content: center;
+    height: 2.75rem;
+    padding: 0 1.5rem;
+    border-radius: 999px;
+    font-weight: 500;
+    font-size: 0.95rem;
     text-decoration: none;
-    color: #fff;
-    background: linear-gradient(180deg, #10b981, #047857);
-    box-shadow: 0 10px 30px rgba(5, 150, 105, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    color: var(--dl-accent-fg);
+    background: var(--dl-accent-deep);
+    transition: background-color 0.2s ease, transform 0.12s var(--dl-ease-out);
   }
   .dl-cf-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 40px rgba(5, 150, 105, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    background: color-mix(in srgb, var(--dl-accent-deep) 88%, black);
   }
+  .dl-cf-btn:active { transform: scale(0.97); }
   .dl-cf-link {
-    color: #9aa4b2;
+    color: var(--dl-muted);
     font-size: 0.92rem;
-    font-weight: 600;
+    font-weight: 500;
     text-decoration: none;
   }
-  .dl-cf-link:hover { color: #34d399; text-decoration: underline; }
+  .dl-cf-link:hover { color: var(--dl-ink); text-decoration: underline; }
 </style>

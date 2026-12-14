@@ -1,19 +1,36 @@
-/* Dulak landing page — global styles (custom page, outside Starlight). */
+/* Dulak landing page — global styles (custom page, outside Starlight).
+   BeUI redesign (same language as fondasi.dev): monochrome neutral
+   chrome on beUI dark tokens, Plus Jakarta Sans headings, pill
+   controls. Emerald is the primary color but reserved for important
+   parts only — CTAs, active tabs, winner, focus — never decoration. */
+
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/jetbrains-mono";
 
 :root {
   color-scheme: dark;
-  --dl-bg: #06090c;
-  --dl-bg-soft: #0b0f14;
-  --dl-card: #0d1218;
-  --dl-line: #1c2530;
-  --dl-line-soft: #141b23;
-  --dl-ink: #eef2f6;
-  --dl-muted: #9aa4b2;
-  --dl-faint: #5d6875;
-  --dl-accent: #34d399;
-  --dl-accent-deep: #059669;
+  /* beUI dark: #151515 page, #1c1c1c card, hairline borders. */
+  --dl-bg: #151515;
+  --dl-bg-soft: #1c1c1c;
+  --dl-card: #1c1c1c;
+  --dl-line: rgb(255 255 255 / 0.08);
+  --dl-line-soft: rgb(255 255 255 / 0.05);
+  --dl-ink: oklch(96% 0 0);
+  --dl-muted: oklch(62% 0 0);
+  --dl-faint: oklch(50% 0 0);
+  /* Emerald: primary color, important parts only. */
+  --dl-accent: #34d399; /* accent text on dark */
+  --dl-accent-deep: #10b981; /* accent fill on dark */
+  --dl-accent-fg: #052e16; /* text on accent fill */
   --dl-accent-dim: rgba(52, 211, 153, 0.12);
-  --dl-mono: ui-monospace, "SF Mono", "Cascadia Code", "Fira Code", Menlo, monospace;
+  --dl-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --dl-display: "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --dl-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  /* beUI easing tokens (lib/ease.ts). */
+  --dl-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dl-ease-layout: cubic-bezier(0.3, 1, 0.3, 1);
+  --dl-ring: var(--dl-accent-deep);
 }
 
 * {
@@ -26,22 +43,37 @@ html {
 
 body {
   margin: 0;
-  background:
-    radial-gradient(1100px 480px at 50% -8%, rgba(5, 150, 105, 0.09), transparent 65%),
-    var(--dl-bg);
+  background: var(--dl-bg);
   color: var(--dl-ink);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif;
+  font-family: var(--dl-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+
+/* beUI headings: Plus Jakarta Sans, tight tracking, wide word spacing. */
+h1,
+h2,
+h3 {
+  font-family: var(--dl-display);
+  word-spacing: 0.08em;
 }
 
 a {
   color: inherit;
 }
 
+/* Focus is a signal, so it gets the accent ring. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--dl-ring);
+  outline-offset: 2px;
+}
+
 ::selection {
-  background: rgba(52, 211, 153, 0.32);
-  color: #04110b;
+  background: color-mix(in srgb, var(--dl-accent-deep) 32%, transparent);
+  color: var(--dl-ink);
 }
 
 ::-webkit-scrollbar {
@@ -51,25 +83,28 @@ a {
   background: var(--dl-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e2a35;
+  background: #2c2c2c;
   border-radius: 8px;
   border: 2px solid var(--dl-bg);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--dl-accent-deep);
+  background: #3d3d3d;
 }
 
-/* --- Reveal on scroll (activated by the observer in index.astro) --- */
-.rv {
+/* --- Reveal on scroll (activated by the observer in index.astro).
+   Elements start hidden only when html has .js-rv (set pre-paint in
+   index.astro), so no-JS visitors still see everything. Rise is 12px
+   with beUI EASE_OUT, via the standalone `translate` property. --- */
+.js-rv .rv {
   opacity: 0;
-  transform: translateY(28px);
+  translate: 0 12px;
   transition:
-    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity 0.7s var(--dl-ease-out),
+    translate 0.7s var(--dl-ease-out);
 }
-.rv.in {
+.js-rv .rv.in {
   opacity: 1;
-  transform: none;
+  translate: none;
 }
 .rv-d1 { transition-delay: 0.08s; }
 .rv-d2 { transition-delay: 0.16s; }
@@ -80,7 +115,7 @@ a {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(6, 9, 12, 0.72);
+  background: color-mix(in srgb, var(--dl-bg) 82%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid transparent;
@@ -102,58 +137,86 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 1.05rem;
   letter-spacing: -0.01em;
   text-decoration: none;
 }
-.dl-nav-brand img {
-  filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.5));
-}
 
 .dl-nav-links {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 1.4rem;
+  gap: 0.25rem;
+}
+
+/* SharedLayoutBg port: one neutral pill gliding between nav links
+   (positioned by the script in index.astro). */
+.dl-nav-pill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--dl-card);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform 0.38s var(--dl-ease-layout),
+    width 0.38s var(--dl-ease-layout),
+    opacity 0.18s ease;
+  z-index: 0;
 }
 
 .dl-nav-links a {
-  font-size: 0.9rem;
+  position: relative;
+  z-index: 1;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--dl-muted);
   text-decoration: none;
-  transition: color 0.2s ease;
-  position: relative;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  transition: color 0.2s ease, transform 0.12s var(--dl-ease-out), background-color 0.15s ease;
 }
 
 .dl-nav-links a:hover {
   color: var(--dl-ink);
 }
 
+.dl-nav-links a:active {
+  transform: scale(0.97);
+}
+
+/* GitHub is the primary action in this nav — the one green fill. */
 .dl-nav-links a:last-child {
-  color: var(--dl-accent);
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  border-radius: 0.55rem;
-  padding: 0.4rem 0.9rem;
-  transition:
-    background 0.2s ease,
-    box-shadow 0.2s ease;
+  color: var(--dl-accent-fg);
+  background: var(--dl-accent-deep);
+  font-weight: 500;
+  padding: 0.45rem 1rem;
 }
 .dl-nav-links a:last-child:hover {
-  background: rgba(52, 211, 153, 0.1);
-  box-shadow: 0 0 18px rgba(52, 211, 153, 0.25);
+  color: var(--dl-accent-fg);
+  background: color-mix(in srgb, var(--dl-accent-deep) 88%, black);
 }
 
 @media (max-width: 560px) {
   .dl-nav-links a:not(:last-child) {
     display: none;
   }
+  .dl-nav-pill {
+    display: none;
+  }
 }
 
 /* --- Sections --- */
+/* beUI section title: 20px/500 at rest; landing headings keep a larger
+   display size because these are marketing sections, not app panels. */
 .dl-section-title {
-  font-size: clamp(1.6rem, 3.4vw, 2.15rem);
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   text-align: center;
   margin: 0;
 }
@@ -163,21 +226,19 @@ a {
   color: var(--dl-muted);
   margin: 0.7rem auto 2.4rem;
   max-width: 620px;
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1.6;
 }
 
+/* One emphasized phrase per heading: solid accent, no gradient. */
 .dl-accent {
-  background: linear-gradient(100deg, #6ee7b7, #34d399 45%, #10b981);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--dl-accent);
 }
 
 /* --- Footer --- */
 .dl-footer {
   border-top: 1px solid var(--dl-line-soft);
-  background: #04070a;
+  background: var(--dl-bg);
   padding: 3.5rem 1.5rem 2rem;
   margin-top: 2rem;
 }
@@ -237,7 +298,7 @@ a {
 }
 
 .dl-footer-col a:hover {
-  color: var(--dl-accent);
+  color: var(--dl-ink);
 }
 
 .dl-footer-bottom {
@@ -260,9 +321,10 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rv {
+  .js-rv .rv {
     opacity: 1;
-    transform: none;
+    translate: none;
+    transition: opacity 0.2s ease;
   }
   html {
     scroll-behavior: auto;
