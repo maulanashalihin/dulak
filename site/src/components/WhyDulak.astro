@@ -70,7 +70,7 @@ const reasons = [
     transition: border-color 0.25s ease;
   }
   .dl-why-card:hover {
-    border-color: rgb(255 255 255 / 0.16);
+    border-color: color-mix(in srgb, var(--dl-ink) 18%, transparent);
   }
   .dl-why-num {
     position: absolute;
@@ -80,7 +80,7 @@ const reasons = [
     font-weight: 800;
     letter-spacing: -0.05em;
     color: transparent;
-    -webkit-text-stroke: 1px rgb(255 255 255 / 0.1);
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--dl-ink) 14%, transparent);
     user-select: none;
     pointer-events: none;
   }

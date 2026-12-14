@@ -89,4 +89,11 @@ const stats = [
     font-size: 0.82rem;
     color: var(--dl-muted);
   }
+  /* On mobile the strip is full-width by default — keep it off the
+     viewport edges like every other section's 1.5rem gutter. */
+  @media (max-width: 640px) {
+    .dl-stats {
+      margin: 3rem 1rem;
+    }
+  }
 </style>

@@ -120,7 +120,7 @@ const faqs: { q: string; a: string }[] = [
         font-family: var(--dl-mono);
         font-size: 1rem;
         color: var(--dl-ink);
-        background: #101010;
+        background: var(--dl-chip-bg);
         border: 1px solid var(--dl-line);
         border-radius: 16px;
         padding: 0.85rem 1.3rem;
@@ -129,7 +129,7 @@ const faqs: { q: string; a: string }[] = [
         transition: border-color 0.2s ease, transform 0.12s var(--dl-ease-out);
     }
     .dl-cta-cmd:hover {
-        border-color: rgb(255 255 255 / 0.18);
+        border-color: color-mix(in srgb, var(--dl-ink) 20%, transparent);
     }
     .dl-cta-cmd:active { transform: scale(0.97); }
     /* Copied is a success state — green is allowed here. */
@@ -183,7 +183,7 @@ const faqs: { q: string; a: string }[] = [
         background: var(--dl-bg);
     }
     .dl-cta-btn-ghost:hover {
-        border-color: rgb(255 255 255 / 0.18);
+        border-color: color-mix(in srgb, var(--dl-ink) 20%, transparent);
     }
     .dl-faq-list {
         display: flex;
@@ -197,7 +197,7 @@ const faqs: { q: string; a: string }[] = [
         transition: border-color 0.2s ease;
     }
     .dl-faq-item[open] {
-        border-color: rgb(255 255 255 / 0.18);
+        border-color: color-mix(in srgb, var(--dl-ink) 20%, transparent);
     }
     .dl-faq-item summary {
         cursor: pointer;

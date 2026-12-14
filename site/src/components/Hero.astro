@@ -154,7 +154,7 @@
     transition: border-color 0.2s ease, color 0.2s ease, transform 0.12s var(--dl-ease-out);
   }
   .dl-badge:hover {
-    border-color: rgb(255 255 255 / 0.16);
+    border-color: color-mix(in srgb, var(--dl-ink) 18%, transparent);
     color: var(--dl-ink);
   }
   .dl-badge:active { transform: scale(0.97); }
@@ -172,7 +172,7 @@
   /* beUI display: 48px, weight 600, tracking-tight. */
   .dl-title {
     margin: 1.4rem 0 1.1rem;
-    font-size: clamp(2.4rem, 5.2vw, 3rem);
+    font-size: clamp(2rem, 8vw, 3rem);
     font-weight: 600;
     line-height: 1.05;
     letter-spacing: -0.025em;
@@ -215,7 +215,7 @@
     color: var(--dl-ink);
     background: var(--dl-card);
   }
-  .dl-btn-ghost:hover { border-color: rgb(255 255 255 / 0.18); }
+  .dl-btn-ghost:hover { border-color: color-mix(in srgb, var(--dl-ink) 20%, transparent); }
 
   .dl-terminal {
     position: relative;
@@ -228,33 +228,34 @@
     text-align: left;
     overflow: hidden;
   }
+  /* Terminal chrome stays dark in both themes (it depicts a device). */
   .dl-terminal-bar {
     display: flex;
     align-items: center;
     gap: 0.4rem;
     padding: 0.65rem 0.9rem;
-    border-bottom: 1px solid var(--dl-line-soft);
-    background: var(--dl-card);
+    border-bottom: 1px solid rgb(255 255 255 / 0.06);
+    background: #1c1c1c;
   }
   .dl-dot { width: 11px; height: 11px; border-radius: 50%; }
   .dl-dot.r { background: #f87171; } .dl-dot.y { background: #fbbf24; } .dl-dot.g { background: #34d399; }
-  .dl-terminal-title { margin-left: 0.4rem; font-size: 0.75rem; color: var(--dl-faint); font-family: var(--dl-mono); }
+  .dl-terminal-title { margin-left: 0.4rem; font-size: 0.75rem; color: #8b95a5; font-family: var(--dl-mono); }
   .dl-copy {
     margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
     background: transparent;
-    border: 1px solid var(--dl-line);
+    border: 1px solid rgb(255 255 255 / 0.1);
     border-radius: 999px;
-    color: var(--dl-muted);
+    color: #9aa4b2;
     font-size: 0.72rem;
     font-family: var(--dl-mono);
     padding: 0.3rem 0.7rem;
     cursor: pointer;
     transition: color 0.2s ease, border-color 0.2s ease, transform 0.12s var(--dl-ease-out);
   }
-  .dl-copy:hover { color: var(--dl-ink); border-color: rgb(255 255 255 / 0.18); }
+  .dl-copy:hover { color: #e6ebf1; border-color: rgb(255 255 255 / 0.18); }
   .dl-copy:active { transform: scale(0.97); }
   /* Copied is a success state — green is allowed here. */
   .dl-copy.done { color: var(--dl-accent); border-color: var(--dl-accent-deep); }
@@ -287,7 +288,7 @@
     background: var(--dl-card);
     transition: border-color 0.2s ease, color 0.2s ease;
   }
-  .dl-chips span:hover { border-color: rgb(255 255 255 / 0.18); color: var(--dl-ink); }
+  .dl-chips span:hover { border-color: color-mix(in srgb, var(--dl-ink) 20%, transparent); color: var(--dl-ink); }
 
   .dl-novps { margin: 0 0 0.4rem; font-size: 0.9rem; color: var(--dl-muted); }
   .dl-novps a { color: var(--dl-accent); font-weight: 600; text-decoration: none; }
