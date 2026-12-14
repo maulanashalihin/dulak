@@ -24,6 +24,33 @@
 	--sl-color-accent-low: #d1fae5; /* emerald-100 */
 	--sl-color-text-accent: #047857;
 	--sl-color-text-invert: #ffffff; /* white text on dark emerald accent in light mode */
+	/* beUI light neutrals: page oklch(99%), cards oklch(97%), hairlines. */
+	--sl-color-bg: oklch(99% 0 0);
+	--sl-color-bg-nav: rgb(253 253 253 / 0.82);
+	--sl-color-bg-sidebar: oklch(99% 0 0);
+	--sl-color-hairline-light: oklch(15% 0 0 / 0.06);
+	--sl-color-gray-6: oklch(97% 0 0);
+	--sl-color-gray-7: oklch(97% 0 0);
+	--beui-line-strong: oklch(15% 0 0 / 0.18);
+}
+
+/* beUI dark neutrals: page #151515, cards #1c1c1c, hairline borders.
+   Scoped to [data-theme="dark"] so it wins over Starlight's own
+   theme blocks (higher specificity than plain :root). */
+:root[data-theme="dark"] {
+	--sl-color-bg: #151515;
+	--sl-color-bg-nav: rgb(21 21 21 / 0.82);
+	--sl-color-bg-sidebar: #151515;
+	--sl-color-hairline-light: rgb(255 255 255 / 0.05);
+	--sl-color-gray-6: #1c1c1c;
+	--sl-color-gray-7: #1c1c1c;
+	--beui-line-strong: rgb(255 255 255 / 0.16);
+}
+
+/* Focus is a signal — accent ring everywhere on docs. */
+:focus-visible {
+	outline: 2px solid var(--sl-color-accent);
+	outline-offset: 2px;
 }
 
 /* BeUI headings everywhere on docs too. */
@@ -39,8 +66,10 @@ h3 {
 	padding-block: 4rem 2rem;
 }
 .hero h1 {
-	font-size: clamp(2.25rem, 6vw, 3.5rem);
-	line-height: 1.1;
+	font-size: clamp(2rem, 5vw, 3rem);
+	font-weight: 600;
+	line-height: 1.05;
+	letter-spacing: -0.025em;
 }
 .hero .tagline {
 	font-size: 1.15rem;
@@ -55,8 +84,28 @@ h3 {
 /* Docs navbar logo — match the landing navbar (24px mark + 1.05rem title). */
 .site-title {
 	gap: 0.5rem;
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1.05rem; /* same as .dl-nav-brand */
+	color: var(--sl-color-gray-1);
+}
+
+/* Social icons: neutral, ink on hover (not permanent accent). */
+.social-icons a {
+	color: var(--sl-color-gray-2);
+}
+.social-icons a:hover {
+	color: var(--sl-color-gray-1);
+}
+
+/* Search trigger + dialog as beUI pill/panel surfaces. */
+.site-search button[data-open-modal] {
+	border-radius: 999px;
+	background: var(--sl-color-gray-6);
+	border: 1px solid var(--sl-color-hairline-light);
+}
+.site-search dialog {
+	border-radius: 16px;
+	border: 1px solid var(--sl-color-hairline-light);
 }
 .site-title img {
 	width: 24px;
@@ -83,12 +132,12 @@ h1#_top {
 article.preview {
 	background: var(--sl-color-gray-7);
 	border: 1px solid var(--sl-color-hairline-light);
-	border-radius: 8px;
+	border-radius: 16px;
 	padding: 0.75rem 1rem;
 	transition: border-color 0.15s ease, background 0.15s ease;
 }
 article.preview:hover {
-	border-color: var(--sl-color-accent);
+	border-color: var(--beui-line-strong);
 }
 
 /* Post title — reduce from 35px, match landing text color */
@@ -104,7 +153,7 @@ article.preview .preview-link h2 {
 }
 article.preview .preview-link:hover h2,
 article.preview:hover .preview-link h2 {
-	color: var(--sl-color-accent);
+	color: var(--sl-color-gray-1);
 }
 
 /* Preview link — remove the green underline from .sl-markdown-content a */
@@ -216,9 +265,8 @@ article.preview footer a {
 	transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 article.preview footer a:hover {
-	color: var(--sl-color-accent);
-	border-color: var(--sl-color-accent);
-	background: var(--sl-color-accent-low);
+	color: var(--sl-color-gray-1);
+	border-color: var(--beui-line-strong);
 }
 
 /* --- Content pages (blog posts + docs) --- */
@@ -249,26 +297,22 @@ article.preview footer a:hover {
 	line-height: 1.75;
 }
 
-/* Links — match the emerald design system instead of Starlight purple.
-   Use text-decoration: underline (follows font metrics) instead of
-   border-bottom (box model, looks detached from text). */
+/* Links — beUI blog pattern: ink text, hairline-strong underline.
+   Green is reserved for primary actions/active states, not every link. */
 .sl-markdown-content a {
-	color: var(--sl-color-accent);
+	color: var(--sl-color-gray-1);
 	text-decoration: underline;
-	text-decoration-color: color-mix(in srgb, var(--sl-color-accent) 35%, transparent);
-	text-underline-offset: 2px;
+	text-decoration-color: var(--beui-line-strong);
+	text-underline-offset: 3px;
 	transition: text-decoration-color 0.15s ease, color 0.15s ease;
 }
 .sl-markdown-content a:hover {
-	color: var(--sl-color-accent-high);
-	text-decoration-color: var(--sl-color-accent);
+	text-decoration-color: currentColor;
 }
 
-/* Code blocks — Starlight sets --ec-brdRad: 0px (sharp corners) by default.
-   Override to rounded so header (figcaption) and body (pre) match each other
-   and the rest of the site's 8px card radius. */
+/* Code blocks — beUI rounded-2xl (16px) so header and body match. */
 .sl-markdown-content .expressive-code {
-	--ec-brdRad: 0.5rem;
+	--ec-brdRad: 1rem;
 }
 .sl-markdown-content pre code {
 	background: transparent;
@@ -280,14 +324,14 @@ article.preview footer a:hover {
 .sl-markdown-content code:not(pre code) {
 	background: var(--sl-color-bg-inline-code);
 	border: 1px solid var(--sl-color-hairline-light);
-	border-radius: 4px;
+	border-radius: 6px;
 	padding: 0.1em 0.35em;
 	font-size: 0.9em;
 }
 
-/* Blockquotes — styled callout. */
+/* Blockquotes — styled callout with a neutral edge. */
 .sl-markdown-content blockquote {
-	border-left: 3px solid var(--sl-color-accent);
+	border-left: 2px solid var(--beui-line-strong);
 	background: var(--sl-color-gray-7);
 	border-radius: 0 8px 8px 0;
 	margin: 1.5rem 0;
@@ -299,7 +343,7 @@ article.preview footer a:hover {
 
 /* Tables — consistent with the theme. */
 .sl-markdown-content table {
-	border-radius: 8px;
+	border-radius: 16px;
 	overflow: hidden;
 }
 .sl-markdown-content th {
@@ -409,9 +453,8 @@ h1#_top {
 	transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 .post-footer > div:first-child a:hover {
-	color: var(--sl-color-accent);
-	border-color: var(--sl-color-accent);
-	background: var(--sl-color-accent-low);
+	color: var(--sl-color-gray-1);
+	border-color: var(--beui-line-strong);
 }
 
 /* Related posts — card styling matching .dl-feature-card */
@@ -421,27 +464,25 @@ h1#_top {
 .post-footer .sl-link-card {
 	background: var(--sl-color-gray-7);
 	border: 1px solid var(--sl-color-hairline-light);
-	border-radius: 0.5rem;
+	border-radius: 16px;
 	padding: 0.75rem 1rem;
 	display: flex;
 	align-items: center;
 	transition: border-color 0.15s ease;
 }
 .post-footer .sl-link-card:hover {
-	border-color: var(--sl-color-accent);
+	border-color: var(--beui-line-strong);
 }
-/* Pagination prev/next cards — override Starlight's default hover border
-   (--sl-color-gray-2: near-white in dark, near-black in light) which is
-   visually too prominent. Match the accent-border hover pattern used by
-   article.preview and .sl-link-card. */
+/* Pagination prev/next cards — beUI hover: hairline-strong border and
+   ink title, no accent wash, no lift. */
 .pagination-links a {
 	transition: border-color 0.15s ease;
 }
 .pagination-links a:hover {
-	border-color: var(--sl-color-accent);
+	border-color: var(--beui-line-strong);
 }
 .pagination-links a:hover .link-title {
-	color: var(--sl-color-accent);
+	color: var(--sl-color-gray-1);
 }
 .pagination-links .link-title {
 	transition: color 0.15s ease;
@@ -458,7 +499,7 @@ h1#_top {
 	transition: color 0.15s ease;
 }
 .post-footer .sl-link-card:hover .title {
-	color: var(--sl-color-accent);
+	color: var(--sl-color-gray-1);
 }
 
 /* Right sidebar TOC — better hierarchy and visual weight */
@@ -493,8 +534,8 @@ starlight-toc nav ul li a:hover {
 }
 starlight-toc nav ul li a[aria-current="true"],
 starlight-toc nav ul li a.is-current {
-	color: var(--sl-color-accent);
-	border-left-color: var(--sl-color-accent);
+	color: var(--sl-color-gray-1);
+	border-left-color: var(--beui-line-strong);
 	font-weight: 500;
 	background: transparent;
 	border-radius: 0;
@@ -522,28 +563,30 @@ starlight-toc nav ul li a.is-current {
 	background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-	background: var(--sl-color-accent);
+	background: color-mix(in srgb, var(--sl-color-text) 38%, transparent);
 	background-clip: content-box;
 }
 
-/* Sidebar links — soft accent glide on hover */
+/* Sidebar links — beUI menu rows: neutral fill on hover, muted fill +
+   ink text when current (no accent wash). */
 .sidebar-content a {
-	border-radius: 0.4rem;
+	border-radius: 8px;
 	transition: background 0.15s ease, color 0.15s ease;
 }
 .sidebar-content a:hover {
-	background: rgba(5, 150, 105, 0.08);
+	background: color-mix(in srgb, var(--sl-color-text) 7%, transparent);
 }
 .sidebar-content a[aria-current="page"] {
-	background: rgba(5, 150, 105, 0.12);
-	box-shadow: inset 2px 0 0 var(--sl-color-accent);
-	color: var(--sl-color-accent-high);
+	background: color-mix(in srgb, var(--sl-color-text) 9%, transparent);
+	box-shadow: none;
+	color: var(--sl-color-gray-1);
+	font-weight: 500;
 }
 
-/* Code blocks — lift off the page with a hairline + depth */
+/* Code blocks — beUI surface: hairline only, no drop shadow. */
 .sl-markdown-content .expressive-code figure {
-	border: 1px solid var(--sl-color-gray-5);
-	box-shadow: 0 16px 44px rgba(0, 0, 0, 0.35);
+	border: 1px solid var(--sl-color-hairline-light);
+	box-shadow: none;
 }
 
 /* Heading anchors — fade in instead of popping */
@@ -555,10 +598,25 @@ starlight-toc nav ul li a.is-current {
 	opacity: 1;
 }
 
-/* Cards (link cards, asides) — consistent accent hover */
+/* Cards (link cards) — beUI hover: border only, no lift. Asides get
+   the same 16px radius as every other container. */
 .sl-link-card:hover {
-	transform: translateY(-2px);
-	transition: border-color 0.15s ease, transform 0.2s ease;
+	border-color: var(--beui-line-strong);
+	transition: border-color 0.15s ease;
+}
+.sl-markdown-content .starlight-aside {
+	border-radius: 16px;
+}
+
+/* Docs hero buttons (splash pages): pill shape; primary keeps the
+   accent fill — it is the primary action, the one green fill allowed. */
+.sl-link-button {
+	border-radius: 999px;
+	font-weight: 500;
+}
+.sl-link-button--secondary {
+	background: var(--sl-color-gray-7);
+	border: 1px solid var(--sl-color-hairline-light);
 }
 
 /* Top nav — blur backdrop for depth over long pages */
