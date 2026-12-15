@@ -1,38 +1,42 @@
 #!/usr/bin/env bash
-# Pre-commit guard: reject LLM Wiki pages with missing/undefined slugs.
-# The wiki_retro/wiki_ensure_page tools silently fall back to slug "undefined"
-# when a required slug field is omitted, producing sources/undefined.md and
-# frontmatter `slug: undefined`. This hook blocks such files from entering the
-# repo so the mistake is caught at commit time, not discovered later.
+# Pre-commit guard: every staged .agents/skills/*/SKILL.md must have valid
+# frontmatter — `name` matching its directory and a non-empty `description`.
+# A mismatch means the skill will not be discovered/loaded by agents, so it
+# is caught here instead of silently never triggering.
 set -euo pipefail
 
 bad=0
 
-# 1. Any wiki file literally named undefined.md
+# 1. Any skill file literally named undefined.md
 while IFS= read -r f; do
-  echo "pre-commit: rejecting wiki file with undefined name: $f" >&2
+  echo "pre-commit: rejecting skill file with undefined name: $f" >&2
   bad=1
-done < <(git diff --cached --name-only --diff-filter=A -- '.llm-wiki/**/undefined.md')
+done < <(git diff --cached --name-only --diff-filter=A -- '.agents/skills/**/undefined.md')
 
-# 2. Any staged wiki .md whose frontmatter has `slug: undefined` or empty slug
+# 2. Any staged SKILL.md whose frontmatter name != directory or description missing
 while IFS= read -r f; do
-  # Only inspect files with YAML frontmatter
-  if head -1 "$f" 2>/dev/null | grep -q '^---$'; then
-    slug_line=$(sed -n '/^---$/,/^---$/p' "$f" | grep -E '^slug:' | head -1)
-    slug_val=$(echo "$slug_line" | sed -E 's/^slug:[[:space:]]*//; s/^"//; s/"$//')
-    if [ -z "$slug_val" ] || [ "$slug_val" = "undefined" ]; then
-      echo "pre-commit: rejecting wiki page with missing/undefined slug: $f (slug=\"$slug_val\")" >&2
-      bad=1
-    fi
+  [ -f "$f" ] || continue
+  dir_name=$(basename "$(dirname "$f")")
+  name_val=$(sed -n '1,/^---$/p' "$f" | grep -E '^name:' | head -1 \
+    | sed -E 's/^name:[[:space:]]*//; s/^"//; s/"$//')
+  desc_val=$(sed -n '1,/^---$/p' "$f" | grep -E '^description:' | head -1 \
+    | sed -E 's/^description:[[:space:]]*//; s/^"//; s/"$//')
+  if [ "$name_val" != "$dir_name" ]; then
+    echo "pre-commit: rejecting skill with mismatched name: $f (name=\"$name_val\", dir=\"$dir_name\")" >&2
+    bad=1
   fi
-done < <(git diff --cached --name-only --diff-filter=AM -- '.llm-wiki/**/*.md')
+  if [ -z "$desc_val" ] || [ "$desc_val" = "undefined" ]; then
+    echo "pre-commit: rejecting skill with missing/undefined description: $f" >&2
+    bad=1
+  fi
+done < <(git diff --cached --name-only --diff-filter=AM -- '.agents/skills/*/SKILL.md')
 
 if [ "$bad" -ne 0 ]; then
   echo "" >&2
-  echo "pre-commit: blocked commit — wiki page(s) with undefined slug." >&2
-  echo "Fix: re-create the page via wiki_retro/wiki_ensure_page WITH a valid" >&2
-  echo "kebab-case 'slug' field, or edit the frontmatter 'slug:' to a real value" >&2
-  echo "and rename the file to match. Then re-stage." >&2
+  echo "pre-commit: blocked commit — skill(s) with invalid frontmatter." >&2
+  echo "Fix: set frontmatter 'name:' to the skill directory name and add a" >&2
+  echo "one-line 'description:' stating what it does and when to use it." >&2
+  echo "Then re-stage." >&2
   exit 1
 fi
 
