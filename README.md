@@ -82,14 +82,13 @@ bun create dulak@latest my-app --template svelte-tailwind
 
 | Template          | Stack                              | Branch                    |
 | ----------------- | ---------------------------------- | ------------------------- |
-| `default`         | React 19 + vanilla CSS             | `main`                    |
+| `default`         | React 19 + Tailwind CSS v4         | `main`                    |
 | `svelte-tailwind` | Svelte 5 + Tailwind CSS v4         | `template/svelte-tailwind`|
-| `react-tailwind`  | React 19 + Tailwind CSS v4         | `template/react-tailwind` |
+| `vue-tailwind`    | Vue 3 + Tailwind CSS v4            | `template/vue-tailwind`   |
 
-The `default` template (this branch) uses React 19 with vanilla CSS — no
-CSS framework. The `svelte-tailwind` and `react-tailwind` templates add
-Tailwind CSS v4 (via `@tailwindcss/cli`, no PostCSS) with the same auth,
-roles, SSR, and test suite.
+All templates use Tailwind CSS v4 (via `@tailwindcss/cli`, no PostCSS) with
+beUI tokens, and share the same auth, roles, SSR, and test suite — only the
+client framework differs.
 
 ### Scripts
 
@@ -364,6 +363,6 @@ CLI (`@tailwindcss/cli`) runs as a pre-build step in `src/server/assets.ts`
   relies on the Web `CompressionStream`, which is not reliably present in
   every Bun 1.3.14 context; `node:zlib` is. `busy_timeout = 5000` is set so
   concurrent writes wait instead of failing with SQLITE_BUSY.
-- Prefer Svelte or Tailwind? `bun create dulak@latest my-app --template svelte-tailwind`
-  (or `react-tailwind`). The server side is adapter-agnostic — Inertia v3
+- Prefer Svelte or Vue? `bun create dulak@latest my-app --template svelte-tailwind`
+  (or `vue-tailwind`). The server side is adapter-agnostic — Inertia v3
   works with React, Svelte, or Vue.

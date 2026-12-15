@@ -4,9 +4,9 @@ const templates = [
   {
     id: "react",
     lang: "tsx",
-    name: "default (React 19 + vanilla CSS)",
+    name: "default (React 19 + Tailwind CSS v4)",
     label: "React 19",
-    stack: "React 19 + vanilla CSS",
+    stack: "React 19 + Tailwind CSS v4",
     code: `import { Head, Link, useForm } from "@inertiajs/react";
 import AuthLayout from "../components/AuthLayout";
 import Field from "../components/Field";
@@ -44,9 +44,9 @@ export default function Login() {
   {
     id: "svelte",
     lang: "svelte",
-    name: "svelte-vanilla (Svelte 5 + scoped <style>)",
+    name: "svelte-tailwind (Svelte 5 + Tailwind CSS v4)",
     label: "Svelte 5",
-    stack: "Svelte 5 + scoped <style> CSS",
+    stack: "Svelte 5 + Tailwind CSS v4",
     code: `<script lang="ts">
   import { Link, useForm } from '@inertiajs/svelte'
   import AuthLayout from '../components/AuthLayout.svelte'
@@ -79,9 +79,9 @@ export default function Login() {
   {
     id: "vue",
     lang: "vue",
-    name: "vue-vanilla (Vue 3 + scoped <style>)",
+    name: "vue-tailwind (Vue 3 + Tailwind CSS v4)",
     label: "Vue 3",
-    stack: "Vue 3 + scoped <style> CSS",
+    stack: "Vue 3 + Tailwind CSS v4",
     code: `<script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import AuthLayout from "../components/AuthLayout.vue";
@@ -117,7 +117,7 @@ function submit() {
 ---
 <section class="dl-templates">
   <h2 class="dl-section-title">One server. <span class="dl-accent">Three clients.</span></h2>
-  <p class="dl-section-sub">Pick a framework and styling — the same Login page, in your stack.</p>
+  <p class="dl-section-sub">Pick a framework — the same Login page, in your stack.</p>
 
   <div class="dl-tabs">
     <div class="dl-tab-buttons">
