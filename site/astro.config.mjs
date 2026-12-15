@@ -51,6 +51,7 @@ export default defineConfig({
 					items: [
 						{ label: "Introduction", slug: "getting-started/introduction" },
 						{ label: "Installation", slug: "getting-started/installation" },
+						{ label: "Design system (beUI)", slug: "getting-started/design-system" },
 						{ label: "Building with AI agents", slug: "getting-started/ai-agents" },
 					],
 				},
