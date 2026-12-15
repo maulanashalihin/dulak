@@ -9,6 +9,7 @@ deploy.env
 *.sqlite-wal
 data/uploads/
 .playwright-mcp/
+.playwright-cli/
 *.png
 .dulak/
 .llm-wiki/meta/
