@@ -8,7 +8,7 @@ Dulak is a production-grade full-stack boilerplate running entirely on **Bun**:
 - **Hono 4.x** — HTTP layer, served via `Bun.serve`
 - **bun:sqlite** — synchronous, zero-ORM database
 - **Inertia v3** — server-driven UI with in-process SSR (React 19, Svelte 5, or Vue 3)
-- **Bun >= 1.3** — runtime, bundler, and test runner
+- **Bun >= 1.4** — runtime, bundler, and test runner
 
 The name is the philosophy — *dulak* is the Banjar word for **bored**. Every
 choice favors the next maintainer, human or AI agent, over cleverness:
@@ -38,3 +38,8 @@ bun run dev   # http://localhost:4000
 
 See [Installation](/getting-started/installation/) for details, or browse the
 [GitHub repository](https://github.com/maulanashalihin/dulak).
+
+> **No VPS?** There is a serverless edition —
+> **[dulak-cf](https://github.com/maulanashalihin/dulak-cf)** runs the
+> same app on Cloudflare Workers (D1 + R2) with `bun run deploy`, no
+> server to rent. See [Cloudflare Workers](/deployment/cloudflare-workers/).

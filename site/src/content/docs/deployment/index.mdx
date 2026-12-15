@@ -6,12 +6,22 @@ description: Pick your deployment path — Docker, bare VPS with systemd, or let
 Dulak runs on Bun — no Node.js, no build step on the server (Bun runs
 TypeScript directly). Pick **one** path:
 
+## No VPS? Use Dulak CF (Cloudflare Workers)
+
+Don't want to rent or maintain a server? Use the serverless edition —
+**[dulak-cf](https://github.com/maulanashalihin/dulak-cf)**: same Hono +
+Inertia v3 app on **Cloudflare Workers + D1 + R2**. Develop locally on
+Bun, deploy with `bun run deploy` — no VPS, no systemd, no reverse
+proxy.
+
+→ **[Cloudflare Workers guide](/deployment/cloudflare-workers/)**
+
 ## Deploy with an AI agent (easiest)
 
 Don't want to touch a terminal? Hand the deployment to an AI coding
 agent. Copy-paste a prompt, the agent SSHes in, installs everything,
-and starts the app. Works with omp.sh, Claude Code, Cursor, or any
-agent that can run shell commands.
+and starts the app. Works with the OpenCode CLI, Claude Code, Muse,
+GitHub Copilot CLI, or any agent that can run shell commands.
 
 → **[AI agent deployment guide](/deployment/ai-agent/)**
 

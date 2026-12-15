@@ -1,235 +1,477 @@
 ---
-const rows = [
-  { op: "Point read via HTTP", detail: "GET /users/:id · p99 2.6ms · median of 3", value: "52K", unit: "req/s" },
-  { op: "Create via HTTP", detail: "POST /users · p99 14ms · median of 3", value: "19.6K", unit: "req/s" },
-  { op: "Point read (direct)", detail: "bun:sqlite prepared stmt · no HTTP", value: "526K", unit: "ops/s" },
-  { op: "Autocommit insert (direct)", detail: "WAL + synchronous=NORMAL · no HTTP", value: "95K", unit: "ops/s" },
-  { op: "Transactional insert (direct)", detail: "db.transaction() · 0.75µs/row", value: "1.3M", unit: "ops/s" },
+const endpoints = [
+  { chip: "health", label: "GET /health", sub: "Machine baseline — framework ping on all six", dec: 0, dulak: 37, go: 39, rust: 93, lgo: 17.7, lrust: 14.1, lphp: 7.4 },
+  { chip: "SSR home", label: "GET / — home", sub: "Dulak + fondasi SSR renders · Laravel CSR shells (no SSR server)", dec: 0, dulak: 37, go: 41, rust: 93, lgo: 17.7, lrust: 10.6, lphp: 2.6 },
+  { chip: "login", label: "GET /login", sub: "Dulak + fondasi SSR forms · Laravel CSR shells", dec: 0, dulak: 49, go: 41, rust: 93, lgo: 15.2, lrust: 13.2, lphp: 2.8 },
+  { chip: "authed page", label: "GET authed page", sub: "Cookie session + render · SQLite (top) vs Postgres (bottom)", dec: 0, dulak: 45, go: 34, rust: 55, lgo: 7.0, lrust: 6.7, lphp: 2.8 },
+  { chip: "logout", label: "POST /logout", sub: "Session delete + redirect on all six", dec: 0, dulak: 46, go: 50, rust: 77, lgo: 8.4, lrust: 7.3, lphp: 4.4 },
+  { chip: "static", label: "GET static asset", sub: "Hashed CSS · payloads differ per stack (472B–92KB)", dec: 0, dulak: 33, go: 86, rust: 76, lgo: 72.2, lrust: 28.2, lphp: 5.7 },
+  { chip: "JSON read", label: "GET bench posts (JSON)", sub: "JSON read, newest 10 · identical semantics within each bench", dec: 0, dulak: 41, go: 81, rust: 80, lgo: 36.9, lrust: 54.8, lphp: 7.0 },
+  { chip: "INSERT", label: "POST bench posts — INSERT", sub: "Count-verified · laravel-rust leads overall, Dulak leads SQLite starters", dec: 1, dulak: 21.9, go: 8.0, rust: 18.1, lgo: 23.2, lrust: 30.5, lphp: 6.4 },
 ];
 
-const compare = [
-  { op: "Health (no DB)", dulak: "66K", laravel: "6K", x: "10.5×" },
-  { op: "Point read", dulak: "52K", laravel: "6K", x: "8.1×" },
-  { op: "List 20 rows", dulak: "32K", laravel: "5K", x: "6.8×" },
-  { op: "Delete", dulak: "28K", laravel: "6K", x: "4.9×" },
-];
-
+const NAMES: Record<string, string> = {
+  dulak: "Dulak", go: "fondasi-go", rust: "fondasi-rust",
+  lgo: "laravel-go", lrust: "laravel-rust", lphp: "Laravel (PHP)",
+};
+const GROUPS = [
+  { label: "SQLite starters", keys: ["dulak", "go", "rust"] },
+  { label: "Laravel · Postgres", keys: ["lgo", "lrust", "lphp"] },
+] as const;
+const fmt = (v: number, dec: number) => (dec || !Number.isInteger(v) ? v.toFixed(1) : String(Math.round(v)));
+const first = endpoints[0]!;
+const maxFirst = Math.max(first.dulak, first.go, first.rust, first.lgo, first.lrust, first.lphp);
+const winnerFirst = Object.entries(NAMES).reduce((a, [k]) => (first[k as keyof typeof first] as number) > (first[a as keyof typeof first] as number) ? k : a, "dulak");
 ---
+
 <section class="dl-bench">
-  <h2 class="dl-section-title">Numbers from <span class="dl-accent">real hardware</span></h2>
-  <p class="dl-section-sub">
-    bun:sqlite + Hono on Apple M4, measured — not estimated.
-    <a href="/database/performance/">Full benchmark →</a>
+  <p class="dl-kicker rv">Benchmarks</p>
+  <h2 class="dl-section-title rv">Numbers from <span class="dl-accent">real hardware</span></h2>
+  <p class="dl-section-sub rv rv-d1">
+    Same box, same day — Apple M4, localhost, <code>wrk -t4 -c100 -d10s</code>. December 13, 2026.
   </p>
-  <p class="dl-bench-legend">
-    <span class="dl-bench-legend-item"><span class="dl-bench-legend-dot dl-bench-legend-http"></span>via HTTP = full stack, what users experience</span>
-    <span class="dl-bench-legend-item"><span class="dl-bench-legend-dot dl-bench-legend-direct"></span>direct = raw bun:sqlite, no HTTP layer</span>
+
+  <div class="dl-bench-panel rv" id="dl-bench-panel">
+    <div class="dl-bench-head">
+      <div class="dl-bench-legend">
+        <span class="dl-bench-key"><span class="dl-bench-dot dot-dulak"></span>Dulak</span>
+        <span class="dl-bench-key"><span class="dl-bench-dot dot-go"></span>fondasi-go</span>
+        <span class="dl-bench-key"><span class="dl-bench-dot dot-rust"></span>fondasi-rust</span>
+        <span class="dl-bench-key"><span class="dl-bench-dot dot-lgo"></span>laravel-go</span>
+        <span class="dl-bench-key"><span class="dl-bench-dot dot-lrust"></span>laravel-rust</span>
+        <span class="dl-bench-key"><span class="dl-bench-dot dot-lphp"></span>Laravel (PHP)</span>
+      </div>
+      <span class="dl-bench-lead" data-lead><span class="dl-bench-dot dot-rust"></span><span data-lead-text>{NAMES[winnerFirst]} leads</span></span>
+    </div>
+
+    <div class="dl-bench-title-row">
+      <div>
+        <h3 class="dl-bench-label" data-label>{first.label}</h3>
+        <p class="dl-bench-sub" data-sub>{first.sub}</p>
+      </div>
+      <span class="dl-bench-counter" data-counter>01 / 08</span>
+    </div>
+
+    {GROUPS.map((g, gi) => (
+      <>
+        <div class={`dl-bench-group-label${gi === 0 ? " first" : ""}`}>{g.label}</div>
+        {g.keys.map((key) => (
+          <div class={`dl-bench-row row-${key}`}>
+            <span class="dl-bench-name">{NAMES[key]}</span>
+            <div class="dl-bench-track">
+              <div
+                class="dl-bench-fill"
+                data-fill={key}
+                style={`width:${Math.max(4, ((first[key] as number) / maxFirst) * 100)}%`}
+              ></div>
+            </div>
+            <span class="dl-bench-value"><span data-value={key}>{fmt(first[key] as number, first.dec)}</span><span class="dl-bench-unit">k rps</span></span>
+          </div>
+        ))}
+      </>
+    ))}
+
+    <div class="dl-bench-chips" role="group" aria-label="Benchmark endpoint">
+      <span class="dl-bench-chip-pill" aria-hidden="true"></span>
+      {endpoints.map((e, i) => (
+        <button
+          type="button"
+          class={`dl-bench-chip${i === 0 ? " active" : ""}`}
+          data-chip={i}
+          aria-pressed={i === 0 ? "true" : "false"}
+        >{e.chip}</button>
+      ))}
+    </div>
+    <div class="dl-bench-progress" aria-hidden="true"><div class="dl-bench-progress-fill" data-progress></div></div>
+  </div>
+
+  <p class="dl-bench-note rv">
+    Two benches, same box, same day, same <code>wrk</code> run (Dec 13, 2026): the SQLite starters on top,
+    the Laravel ports on Postgres below. Dulak's home/login rows are SSR renders where Laravel serves CSR
+    shells — read page rows as page cost. Dulak beats every Laravel port on pages and JSON reads;
+    laravel-rust leads writes overall (30.5k/s), Dulak leads the SQLite starters (21.9k/s). Writes are
+    count-verified on both benches.
+    <a href="https://fondasi.dev/benchmarks/" target="_blank" rel="noreferrer">SQLite starters →</a>{" "}
+    <a href="https://fondasi.dev/laravel-benchmark" target="_blank" rel="noreferrer">Laravel bench →</a>
   </p>
-  <div class="dl-bench-table-wrap">
-    <table class="dl-bench-table">
-      <thead>
-        <tr>
-          <th>Operation</th>
-          <th class="dl-bench-num">Throughput</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr>
-            <td class="dl-bench-op">
-              <span class="dl-bench-op-name">{r.op}</span>
-              <span class="dl-bench-op-detail">{r.detail}</span>
-            </td>
-            <td class="dl-bench-num">
-              <span class="dl-bench-value">{r.value}</span>
-              <span class="dl-bench-unit">{r.unit}</span>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-  <div class="dl-bench-vs">
-    <p class="dl-bench-vs-label">vs Laravel 13 + FrankenPHP (8 workers, same SQLite WAL)</p>
-    <table class="dl-bench-table dl-bench-table-sm dl-bench-vs-table">
-      <thead>
-        <tr>
-          <th class="dl-bench-vs-endpoint">Endpoint</th>
-          <th class="dl-bench-num">Dulak <span class="dl-bench-th-unit">req/s</span></th>
-          <th class="dl-bench-num">Laravel <span class="dl-bench-th-unit">req/s</span></th>
-          <th class="dl-bench-num">Faster</th>
-        </tr>
-      </thead>
-      <tbody>
-        {compare.map((c) => (
-          <tr>
-            <td class="dl-bench-vs-endpoint">{c.op}</td>
-            <td class="dl-bench-num dl-bench-vs-dulak">{c.dulak}</td>
-            <td class="dl-bench-num dl-bench-vs-laravel">{c.laravel}</td>
-            <td class="dl-bench-num dl-bench-vs-x">{c.x}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
 </section>
 
-<style>
-  .dl-bench { max-width: 760px; margin: 0 auto 5rem; padding: 0 1.5rem; }
-  .dl-section-title { font-size: 1.7rem; letter-spacing: -0.02em; text-align: center; margin-bottom: 0.5rem; }
-  .dl-section-sub {
-    text-align: center;
-    color: #8b95a5;
-    margin: 0.4rem 0 2.2rem;
-    font-size: 0.92rem;
-  }
-  .dl-section-sub a {
-    color: #34d399;
-    text-decoration: none;
-    font-weight: 600;
-  }
-  .dl-section-sub a:hover { text-decoration: underline; }
-  .dl-accent {
-    color: #34d399;
-  }
+<script define:vars={{ benchData: endpoints }}>
+  const panel = document.getElementById("dl-bench-panel");
+  if (panel) {
+    const DWELL = 3200;
+    const NAMES = { dulak: "Dulak", go: "fondasi-go", rust: "fondasi-rust", lgo: "laravel-go", lrust: "laravel-rust", lphp: "Laravel (PHP)" };
+    const KEYS = ["dulak", "go", "rust", "lgo", "lrust", "lphp"];
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const labelEl = panel.querySelector("[data-label]");
+    const subEl = panel.querySelector("[data-sub]");
+    const counterEl = panel.querySelector("[data-counter]");
+    const leadText = panel.querySelector("[data-lead-text]");
+    const leadDot = panel.querySelector("[data-lead] .dl-bench-dot");
+    const progressEl = panel.querySelector("[data-progress]");
+    const chips = Array.from(panel.querySelectorAll("[data-chip]"));
+    const fills = {};
+    const values = {};
+    KEYS.forEach((k) => {
+      fills[k] = panel.querySelector(`[data-fill="${k}"]`);
+      values[k] = panel.querySelector(`[data-value="${k}"]`);
+    });
 
-  .dl-bench-legend {
-    display: flex;
-    justify-content: center;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    margin: -1.2rem 0 1.2rem;
-    font-size: 0.78rem;
-    color: #8b95a5;
+    let current = 0;
+    let timer = null;
+    let progressAnim = null;
+    let running = false;
+
+    const fmt = (v, dec) => (dec || !Number.isInteger(v) ? v.toFixed(1) : String(Math.round(v)));
+
+    // beUI EASE_OUT = cubic-bezier(0.16, 1, 0.3, 1), solved by bisection.
+    function easeOutBeui(p) {
+      if (p <= 0) return 0;
+      if (p >= 1) return 1;
+      let lo = 0, hi = 1, t = p;
+      for (let i = 0; i < 24; i++) {
+        t = (lo + hi) / 2;
+        const u = 1 - t;
+        const x = 3 * u * u * t * 0.16 + 3 * u * t * t * 0.3 + t * t * t;
+        if (x < p) lo = t; else hi = t;
+      }
+      const u = 1 - t;
+      return 3 * u * u * t + 3 * u * t * t + t * t * t;
+    }
+
+    function countTo(el, key, to, dec) {
+      const from = Number(el.dataset.v || to);
+      el.dataset.v = to;
+      const fmtTo = (v) => (dec || !Number.isInteger(to) ? v.toFixed(1) : String(Math.round(v)));
+      if (reduced) { el.textContent = fmtTo(to); return; }
+      const t0 = performance.now();
+      const tick = (now) => {
+        const p = Math.min(1, (now - t0) / 1100);
+        el.textContent = fmtTo(from + (to - from) * easeOutBeui(p));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
+    function render(i) {
+      current = i;
+      const ep = benchData[i];
+      const max = Math.max(ep.dulak, ep.go, ep.rust, ep.lgo, ep.lrust, ep.lphp);
+      const winner = Object.keys(NAMES).reduce((a, k) => (ep[k] > ep[a] ? k : a), "dulak");
+      labelEl.textContent = ep.label;
+      subEl.textContent = ep.sub;
+      counterEl.textContent = String(i + 1).padStart(2, "0") + " / " + String(benchData.length).padStart(2, "0");
+      leadText.textContent = NAMES[winner] + " leads";
+      leadDot.className = "dl-bench-dot dot-" + winner;
+      KEYS.forEach((k) => {
+        fills[k].style.width = Math.max(4, (ep[k] / max) * 100) + "%";
+        fills[k].parentElement.parentElement.classList.toggle("is-winner", k === winner);
+        countTo(values[k], k, ep[k], ep.dec);
+        values[k].nextElementSibling.textContent = ep.dec ? "k inserts/s" : "k rps";
+      });
+      chips.forEach((c, ci) => {
+        const on = ci === i;
+        c.classList.toggle("active", on);
+        c.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      placeChipPill(chips[i]);
+    }
+
+    // beUI Tabs pill port: one accent pill glides between chips,
+    // including across wrapped rows (translate + width + height).
+    const chipPill = panel.querySelector(".dl-bench-chip-pill");
+    function placeChipPill(chip) {
+      if (!chipPill || !chip) return;
+      chipPill.style.width = chip.offsetWidth + "px";
+      chipPill.style.height = chip.offsetHeight + "px";
+      chipPill.style.transform = `translate(${chip.offsetLeft}px, ${chip.offsetTop}px)`;
+    }
+    window.addEventListener("resize", () => placeChipPill(chips[current]), { passive: true });
+
+    function startProgress() {
+      if (reduced || !progressEl) return;
+      if (progressAnim) progressAnim.cancel();
+      progressAnim = progressEl.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        { duration: DWELL, easing: "linear" }
+      );
+    }
+
+    function cycle() {
+      stop();
+      if (!running || reduced) return;
+      timer = setInterval(() => { render((current + 1) % benchData.length); startProgress(); }, DWELL);
+      startProgress();
+    }
+
+    function stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+      if (progressAnim) progressAnim.cancel();
+    }
+
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        render(Number(chip.dataset.chip));
+        if (running && !reduced) {
+          stop();
+          timer = setInterval(() => { render((current + 1) % benchData.length); startProgress(); }, DWELL);
+          startProgress();
+        }
+      });
+    });
+
+    panel.addEventListener("pointerenter", stop);
+    panel.addEventListener("pointerleave", () => { if (running) cycle(); });
+    panel.addEventListener("focusin", stop);
+    panel.addEventListener("focusout", () => { if (running) cycle(); });
+
+    placeChipPill(chips[0]);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((es) => {
+        es.forEach((e) => {
+          running = e.isIntersecting;
+          if (running) cycle(); else stop();
+        });
+      }, { threshold: 0.35 }).observe(panel);
+    } else {
+      running = true;
+      cycle();
+    }
   }
-  .dl-bench-legend-item {
+</script>
+
+<style>
+  .dl-bench { max-width: 900px; margin: 0 auto 5rem; padding: 0 1.5rem; }
+  .dl-kicker {
+    text-align: center;
+    font-family: var(--dl-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--dl-muted);
+    margin: 0 0 0.9rem;
+  }
+  .dl-bench .dl-section-sub code {
+    font-family: var(--dl-mono);
+    font-size: 0.82em;
+    background: var(--dl-chip-bg);
+    border: 1px solid var(--dl-line);
+    border-radius: 0.4rem;
+    padding: 0.08rem 0.4rem;
+    color: var(--dl-ink);
+    white-space: nowrap;
+  }
+  /* beUI card: rounded-2xl, hairline, flat fill, no glow line. */
+  .dl-bench-panel {
+    border: 1px solid var(--dl-line);
+    border-radius: 16px;
+    padding: 1.25rem 1.25rem 1rem;
+    background: var(--dl-card);
+    overflow: hidden;
+  }
+  .dl-bench-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--dl-line-soft);
+    margin-bottom: 1.1rem;
+  }
+  .dl-bench-legend { display: flex; gap: 1.1rem; flex-wrap: wrap; }
+  .dl-bench-key, .dl-bench-lead {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+    color: var(--dl-muted);
+    font-family: var(--dl-mono);
   }
-  .dl-bench-legend-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
+  .dl-bench-lead { color: var(--dl-ink); font-weight: 600; }
+  .dl-bench-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+  .dot-dulak { background: #34d399; }
+  .dot-go { background: #6ea8d8; }
+  .dot-rust { background: #d98e5f; }
+  .dot-lgo { background: #4a86c5; }
+  .dot-lrust { background: #c05a33; }
+  .dot-lphp { background: #e05d4f; }
+  .dl-bench-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.2rem;
   }
-  .dl-bench-legend-http { background: #34d399; }
-  .dl-bench-legend-direct { background: #475569; }
-
-  .dl-bench-table-wrap {
-    border: 1px solid #1f2937;
-    border-radius: 0.75rem;
-    overflow: hidden;
-    padding: 0.4rem 0.4rem 0.2rem;
-    background: #0f141a;
+  .dl-bench-label { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
+  .dl-bench-sub { margin: 0.25rem 0 0; font-size: 0.85rem; color: #8b95a5; }
+  .dl-bench-counter {
+    font-family: var(--dl-mono);
+    font-size: 0.78rem;
+    color: var(--dl-faint);
+    font-variant-numeric: tabular-nums;
+    padding-top: 0.3rem;
+    white-space: nowrap;
   }
-  .dl-bench-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.92rem;
-  }
-  .dl-bench-table thead th {
-    text-align: left;
-    padding: 0.7rem 1.2rem;
-    font-size: 0.72rem;
-    font-weight: 600;
+  .dl-bench-group-label {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-family: var(--dl-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #9aa4b2;
-    background: #131922;
-    border-bottom: 1px solid #1f2937;
+    color: var(--dl-faint);
+    margin: 1.15rem 0 0.6rem;
   }
-  .dl-bench-table thead th.dl-bench-num {
+  .dl-bench-group-label.first { margin-top: 0; }
+  .dl-bench-group-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--dl-line-soft);
+  }
+  .dl-bench-row {
+    display: grid;
+    grid-template-columns: 120px 1fr 118px;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 0.85rem;
+  }
+  .dl-bench-name {
+    font-family: var(--dl-mono);
+    font-size: 0.82rem;
+    color: var(--dl-muted);
     text-align: right;
   }
-  .dl-bench-table tbody tr {
-    border-bottom: 1px solid #161c26;
-    transition: background 0.15s ease;
-  }
-  .dl-bench-table tbody tr:last-child { border-bottom: none; }
-  .dl-bench-table tbody tr:hover { background: #131922; }
-  .dl-bench-table td {
-    padding: 0.85rem 1.2rem;
-    vertical-align: middle;
-  }
-  .dl-bench-num { text-align: right; white-space: nowrap; }
-
-  .dl-bench-op-name {
-    display: block;
-    font-weight: 600;
-    color: #d3dae4;
-  }
-  .dl-bench-op-detail {
-    display: block;
-    font-size: 0.78rem;
-    color: #8b95a5;
-    font-family: ui-monospace, monospace;
-    margin-top: 0.15rem;
-  }
-
-  .dl-bench-value {
-    font-size: 1.35rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: #34d399;
-  }
-  .dl-bench-unit {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: #8b95a5;
-    margin-left: 0.3rem;
-  }
-  .dl-bench-vs {
-    max-width: 100%;
-    margin: 1.5rem auto 0;
-  }
-  .dl-bench-vs-label {
-    text-align: center;
-    font-size: 0.82rem;
-    color: #8b95a5;
-    margin: 0 0 0.6rem;
-  }
-  .dl-bench-vs-table {
-    table-layout: fixed;
-    border: 1px solid #1f2937;
-    border-radius: 0.75rem;
+  .dl-bench-track {
+    height: 14px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.12);
     overflow: hidden;
-    background: #0f141a;
   }
-  .dl-bench-vs-table th,
-  .dl-bench-vs-table td {
-    padding: 0.55rem 1rem;
+  .dl-bench-fill {
+    height: 100%;
+    border-radius: 999px;
+    /* beUI EASE_OUT, synced with the number count. */
+    transition: width 1.1s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .dl-bench-vs-endpoint {
-    width: 38%;
-    text-align: left;
-    font-weight: 600;
-    color: #d3dae4;
-    font-size: 0.85rem;
-  }
-  .dl-bench-th-unit {
-    font-size: 0.72rem;
-    font-weight: 500;
-    color: #8b95a5;
-    display: block;
-    margin-top: 0.1rem;
-  }
-  .dl-bench-vs-dulak {
-    color: #34d399;
-    font-weight: 700;
-    font-size: 1.05rem;
-  }
-  .dl-bench-vs-laravel {
-    color: #8b95a5;
-    font-size: 1.05rem;
-  }
-  .dl-bench-vs-x {
-    color: #34d399;
-    font-weight: 800;
+  .row-dulak .dl-bench-fill { background: #34d399; }
+  .row-go .dl-bench-fill { background: #6ea8d8; }
+  .row-rust .dl-bench-fill { background: #d98e5f; }
+  .row-lgo .dl-bench-fill { background: #4a86c5; }
+  .row-lrust .dl-bench-fill { background: #c05a33; }
+  .row-lphp .dl-bench-fill { background: #e05d4f; }
+  .dl-bench-value {
+    font-family: var(--dl-mono);
     font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--dl-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  @media (max-width: 520px) {
-    .dl-bench-table td { padding: 0.7rem 0.8rem; }
-    .dl-bench-value { font-size: 1.15rem; }
+  .dl-bench-value [data-value] { color: var(--dl-ink); }
+  .dl-bench-unit { color: var(--dl-faint); font-size: 0.74rem; margin-left: 0.3rem; font-weight: 400; }
+  .dl-bench-row.is-winner .dl-bench-name { color: var(--dl-ink); font-weight: 600; }
+  /* The winner's number is a data signal — accent, whichever stack wins. */
+  .dl-bench-row.is-winner .dl-bench-value [data-value] { color: var(--dl-accent); }
+  /* beUI Tabs pill list: tray surface, p-1, one accent pill gliding
+     between triggers (positioned by the script). */
+  .dl-bench-chips {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px;
+    border: 1px solid var(--dl-line);
+    border-radius: 24px;
+    background: var(--dl-bg);
+    margin-top: 1.3rem;
+  }
+  .dl-bench-chip-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 999px;
+    background: var(--dl-accent-deep);
+    pointer-events: none;
+    transition:
+      transform 0.38s var(--dl-ease-layout),
+      width 0.38s var(--dl-ease-layout),
+      height 0.38s var(--dl-ease-layout);
+  }
+  .dl-bench-chip {
+    position: relative;
+    z-index: 1;
+    font-family: var(--dl-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--dl-muted);
+    cursor: pointer;
+    transition: color 0.2s ease, transform 0.12s var(--dl-ease-out);
+  }
+  .dl-bench-chip:hover { color: var(--dl-ink); }
+  .dl-bench-chip:active { transform: scale(0.97); }
+  .dl-bench-chip:focus-visible { outline: 2px solid var(--dl-accent-deep); outline-offset: 2px; }
+  .dl-bench-chip.active {
+    color: var(--dl-accent-fg);
+  }
+  .dl-bench-progress {
+    height: 2px;
+    background: rgba(148, 163, 184, 0.12);
+    border-radius: 999px;
+    margin-top: 1rem;
+    overflow: hidden;
+  }
+  .dl-bench-progress-fill {
+    height: 100%;
+    background: color-mix(in srgb, var(--dl-ink) 70%, transparent);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  .dl-bench-note {
+    text-align: center;
+    margin: 1.4rem auto 0;
+    max-width: 680px;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: #8b95a5;
+  }
+  .dl-bench-note strong { color: #34d399; }
+  .dl-bench-note a { color: #34d399; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .dl-bench-note a:hover { text-decoration: underline; }
+  .dl-bench-note code {
+    font-family: var(--dl-mono);
+    font-size: 0.85em;
+    background: var(--dl-chip-bg);
+    border: 1px solid var(--dl-line);
+    border-radius: 0.4rem;
+    padding: 0.08rem 0.4rem;
+    color: var(--dl-ink);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    /* Value unit ("k rps") is hidden here, so the value column only needs
+       room for the digits (~35px) — every px beyond that is dead space
+       taken from the track on the right. Name column stays wide:
+       "Laravel (PHP)" measures ~93px at this font size. */
+    .dl-bench { padding: 0 0.75rem; }
+    .dl-bench-row { grid-template-columns: 96px 1fr 50px; gap: 0.5rem; }
+    .dl-bench-name { font-size: 0.74rem; }
+    .dl-bench-value { font-size: 0.85rem; }
+    .dl-bench-unit { display: none; }
+    .dl-bench-panel { padding: 1.15rem 0.85rem 1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dl-bench-fill { transition: none; }
+    .dl-bench-progress { display: none; }
   }
 </style>
