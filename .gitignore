@@ -7,6 +7,7 @@ deploy.env
 *.sqlite-wal
 data/uploads/
 .playwright-mcp/
+.playwright-cli/
 *.png
 .tailwind.css
 
