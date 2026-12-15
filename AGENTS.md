@@ -106,8 +106,18 @@ src/
    skill (copy-paste source from beui-svelte.pages.dev manifests, kept
    at `.agents/skills/beui-svelte/SKILL.md` — upstream beUI Svelte
    install procedure, picker, and API patterns; the full component
-   inventory is the docs site's `/llms.txt`). Before creating or editing
-   UI, read `.agents/skills/ui-design-principles/SKILL.md` and
+   inventory is the docs site's `/llms.txt`). Upstream paths map
+   `src/lib/...` → `src/client/components/ui/...` (there is no
+   `src/lib` here): keep the relative folder structure and relative
+   imports, never `$lib` aliases. The beUI theme is already merged
+   across `styles.css` + `tailwind.css` — do not re-append upstream
+   `theme.css`. Check `components/ui/` for an existing equivalent
+   (Button, Card, Alert, …) before installing, and surface diffs
+   instead of overwriting. App CSP (`style-src` nonce) blocks
+   runtime-injected `<style>`; components that inject CSS at runtime
+   need it moved into `styles.css`/`tailwind.css` as static CSS.
+   Before creating or editing UI, read
+   `.agents/skills/ui-design-principles/SKILL.md` and
    `.agents/skills/ui-anti-patterns/SKILL.md`. Forms use `useForm` + `<form>` from
    `@inertiajs/svelte` — see
    `.agents/skills/inertia-form-patterns/SKILL.md` for the
