@@ -360,7 +360,4 @@ into one output stylesheet.
   every Bun 1.3.14 context; `node:zlib` is. `busy_timeout = 5000` is set so
 - Prefer React, Vue, or Tailwind? `bunx create-dulak my-app --template
   vue-vanilla` (or `react-tailwind`, `vue-tailwind`). The server side is
-  adapter-agnostic — Inertia v3 works with React, Svelte, or Vue. A
-  verified Svelte 5 migration guide (Bun.build plugin, SSR, API mapping)
-  is in the
-  [Svelte 5 migration guide](.agents/skills/svelte-5-migration/SKILL.md).
+  adapter-agnostic — Inertia v3 works with React, Svelte, or Vue.
