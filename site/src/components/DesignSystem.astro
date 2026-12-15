@@ -1,0 +1,116 @@
+---
+---
+
+<section class="dl-ds rv">
+  <div class="dl-ds-inner">
+    <span class="dl-ds-pill">Design system</span>
+    <h2 class="dl-section-title">UI by <a href="https://beui.dev" target="_blank" rel="noreferrer">beUI</a>, not invented here.</h2>
+    <p class="dl-section-sub">
+      Every Dulak template adopts <a href="https://beui.dev" target="_blank" rel="noreferrer">beUI</a> as
+      its design system: verbatim theme tokens bridged to Tailwind v4 utilities
+      (<code>bg-card</code>, <code>text-muted-foreground</code>, <code>border-border</code>),
+      pill controls, hairline borders, compact density, and token-based motion —
+      dark mode switches through the tokens, never parallel palettes.
+    </p>
+    <ul class="dl-ds-list">
+      <li><strong>React</strong> — components installed from the <code>@beui</code> registry.</li>
+      <li><strong>Svelte</strong> — native port of the same components (<a href="https://beui-svelte.pages.dev" target="_blank" rel="noreferrer">beui-svelte.pages.dev</a>).</li>
+      <li><strong>Vue</strong> — pilot primitives today; further components ported from beui.dev on demand, per use case.</li>
+    </ul>
+    <p class="dl-section-sub">
+      This landing page is built the same way — beUI cards, pills, and easing
+      tokens throughout. Copy-paste source, no UI runtime dependency: you own
+      the component code in your project.
+    </p>
+    <div class="dl-ds-actions">
+      <a class="dl-ds-btn" href="https://beui.dev" target="_blank" rel="noreferrer">Explore beUI →</a>
+      <a class="dl-ds-link" href="/getting-started/ai-agents/">How agents build on it →</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .dl-ds { max-width: 860px; margin: 0 auto 5rem; padding: 0 1.5rem; }
+  /* beUI large container: rounded-3xl, hairline, flat card fill. */
+  .dl-ds-inner {
+    text-align: center;
+    padding: 2.8rem 1.5rem;
+    border: 1px solid var(--dl-line);
+    border-radius: 24px;
+    background: var(--dl-card);
+  }
+  .dl-ds-pill {
+    display: inline-block;
+    font-family: var(--dl-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--dl-muted);
+    border: 1px solid var(--dl-line);
+    border-radius: 999px;
+    padding: 0.35rem 0.9rem;
+    margin-bottom: 1rem;
+    background: transparent;
+  }
+  .dl-ds .dl-section-title a { color: var(--dl-accent); text-decoration: none; }
+  .dl-ds .dl-section-title a:hover { text-decoration: underline; }
+  .dl-ds .dl-section-sub a { color: var(--dl-accent); font-weight: 600; text-decoration: none; }
+  .dl-ds .dl-section-sub a:hover { text-decoration: underline; }
+  .dl-ds .dl-section-sub code,
+  .dl-ds-list code {
+    font-family: var(--dl-mono);
+    font-size: 0.85em;
+    background: var(--dl-chip-bg);
+    border: 1px solid var(--dl-line);
+    border-radius: 0.4rem;
+    padding: 0.1rem 0.45rem;
+    color: var(--dl-ink);
+    white-space: nowrap;
+  }
+  .dl-ds-list {
+    list-style: none;
+    margin: 1.2rem auto;
+    padding: 0;
+    max-width: 560px;
+    display: grid;
+    gap: 0.5rem;
+    color: var(--dl-muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .dl-ds-list strong { color: var(--dl-ink); font-weight: 600; }
+  .dl-ds-list a { color: var(--dl-accent); font-weight: 600; text-decoration: none; }
+  .dl-ds-list a:hover { text-decoration: underline; }
+  .dl-ds-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 1.4rem;
+  }
+  .dl-ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.75rem;
+    padding: 0 1.5rem;
+    border-radius: 999px;
+    font-weight: 500;
+    font-size: 0.95rem;
+    text-decoration: none;
+    color: var(--dl-accent-fg);
+    background: var(--dl-accent-deep);
+    transition: background-color 0.2s ease, transform 0.12s var(--dl-ease-out);
+  }
+  .dl-ds-btn:hover { background: color-mix(in srgb, var(--dl-accent-deep) 88%, black); }
+  .dl-ds-btn:active { transform: scale(0.97); }
+  .dl-ds-link {
+    color: var(--dl-muted);
+    font-size: 0.92rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .dl-ds-link:hover { color: var(--dl-ink); text-decoration: underline; }
+</style>
