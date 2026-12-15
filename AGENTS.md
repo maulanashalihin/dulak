@@ -101,20 +101,19 @@ src/
    `--muted`, `--primary-soft`, `--primary-hover`, `bg-surface`,
    `text-muted`, `bg-primary-soft`, `rounded-radius`, `shadow-card`) are
    deleted — do not reintroduce them or hardcoded palette colors
-   (emerald/green/red/amber scales). Ported beUI primitives live in
-   `src/client/components/ui/` (class maps verbatim in `button.ts` /
-   `card.ts` / `menu.ts`); port new ones the same way — native Svelte,
-   verbatim be-ui classes, no `motion/react`. Before creating or editing
+   (emerald/green/red/amber scales). Existing beUI primitives live in
+   `src/client/components/ui/`; install new ones per the `beui-svelte`
+   skill (copy-paste source from beui-svelte.pages.dev manifests, kept
+   at `.agents/skills/beui-svelte/SKILL.md` — upstream beUI Svelte
+   install procedure, picker, and API patterns; the full component
+   inventory is the docs site's `/llms.txt`). Before creating or editing
    UI, read `.agents/skills/ui-design-principles/SKILL.md` and
    `.agents/skills/ui-anti-patterns/SKILL.md`. Forms use `useForm` + `<form>` from
    `@inertiajs/svelte` — see
    `.agents/skills/inertia-form-patterns/SKILL.md` for the
-   decision rule and examples. Component inventory, usage snippets, and
-   the be-ui→Svelte porting workflow live in
-   `.agents/skills/beui-svelte/SKILL.md` — read it before UI work, and
-   keep it updated when `components/ui/` primitives change. Mobile/responsive UX is a requirement,
-   not polish (see the skill's responsive section): verify touched flows at
-   390px width before calling UI work done.
+   decision rule and examples. Mobile/responsive UX is a requirement,
+   not polish: verify touched flows at 390px width before calling UI
+   work done.
 
 
 ## Route conventions

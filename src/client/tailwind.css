@@ -120,6 +120,35 @@
 	.press:active {
 		transform: scale(0.97);
 	}
+
+	/*
+	 * Tailwind v4's preflight sets `cursor: default` on buttons, which makes
+	 * every clickable control feel inert under the mouse. Restore the pointer
+	 * on interactive elements. `:where()` keeps specificity at zero, so any
+	 * cursor utility a component sets (grab, ew-resize, text, not-allowed…)
+	 * still wins.
+	 */
+	:where(
+		button:not([role="slider"]),
+		a[href],
+		summary,
+		[role="button"],
+		[role="tab"],
+		[role="option"],
+		[role="menuitem"],
+		[role="menuitemcheckbox"],
+		[role="menuitemradio"],
+		[role="switch"],
+		[role="checkbox"],
+		[role="radio"],
+		[role="treeitem"],
+		[role="link"]
+	) {
+		cursor: pointer;
+	}
+	:where(button:disabled, [aria-disabled="true"]) {
+		cursor: not-allowed;
+	}
 }
 
 /* --- beUI Theme Toggle view transitions -----------------------------------

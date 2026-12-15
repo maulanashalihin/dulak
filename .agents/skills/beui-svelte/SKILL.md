@@ -1,397 +1,88 @@
 ---
 name: beui-svelte
-description: Build or edit any UI in this Dulak Svelte 5 + Inertia + Tailwind v4 template with its native beUI design system (src/client/components/ui/). Use for pages, auth forms, layouts, cards, tables, menus, badges, alerts, collapsed sidebars, command palettes, theme toggles, and porting new be-ui (beui.dev) components to Svelte, so generated apps keep one consistent beUI visual language (tokens, pill controls, cards) instead of inventing a parallel style.
+description: Install and use beUI Svelte components (Svelte 5 motion component library) in any Svelte or SvelteKit project. Use when the user wants animated buttons, tabs, dialogs, charts, agent/chat UI, micro-interactions, or interface sounds from beUI in a Svelte app, or asks how to copy/install a beUI component into a Svelte project.
 ---
 
-# beUI Svelte — Dulak's UI design system
+# beUI Svelte
 
-This template's UI is a **native Svelte 5 port of beUI** ([beui.dev](https://beui.dev)):
-beUI's verbatim theme tokens plus hand-ported Svelte primitives in
-`src/client/components/ui/` (class maps copied verbatim from the React source,
-animation adapted to CSS). There is exactly one design system here.
-Everything visual — new pages, edits, generated features — must be composed
-from the tokens and components below. Never invent a parallel palette, spacing
-system, or one-off component CSS.
+beUI Svelte is the Svelte 5 port of [beUI](https://beui.dev). The docs site has 362 component entries — compound parts, aliases, and the 48 synthesized sounds each get their own page and install manifest. Use those docs-site entry slugs for `install.json` lookups; the full list lives in `/llms.txt` (see Install procedure). Distribution is **copy-paste source**, not an npm runtime dependency: you copy a component's `.svelte` files (plus the shared `src/lib` files it imports) into the user's project and own the code.
 
-Upstream React source of truth: `be-ui` repo `components/motion/*.tsx`
-(docs: `https://beui.dev/r/<slug>.md`). Read it before porting (see §4).
-The sibling Vue template (`template/vue-tailwind`, skill `beui-vue`) carries
-the same system — its `ui/` class maps and `styles.css` are the reference
-when a primitive already exists there.
+Source repo: https://github.com/maulanashalihin/beui-svelte (this skill usually sits inside it at `skills/beui-svelte/`).
 
-## 1. Tokens (non-negotiable)
+Docs site: https://beui-svelte.pages.dev — agent index at https://beui-svelte.pages.dev/llms.txt, per-component manifests at https://beui-svelte.pages.dev/components/<slug>/install.json. Use these absolute URLs; relative paths like `/llms.txt` are only meaningful relative to that origin.
 
-Tokens live in `src/client/styles.css` (beUI theme, verbatim from
-`https://beui.dev/theme.css`) and are bridged to Tailwind v4 utilities via
-`@theme inline` in `src/client/tailwind.css`. Dark mode is `[data-theme="dark"]`
-+ `.dark` on `<html>` (set by `themeBoot` in `src/server/inertia.ts` and the
-Layout theme effect) — utilities switch automatically via `var()`.
+## Prerequisites (verify before installing anything)
 
-Use token utilities only:
+- **Svelte ≥ 5** (runes). Svelte 4 projects are NOT supported.
+- **TypeScript** enabled (`lang="ts"` + `svelte-check` passing).
+- **Tailwind CSS v4** (`@import "tailwindcss"` in globals). Components use Tailwind classes heavily; without Tailwind they render unstyled.
 
-- Surfaces/text: `bg-background`, `bg-card`, `bg-muted`, `text-foreground`,
-  `text-muted-foreground`, `text-card-foreground`, `border-border`,
-  `border-border-strong`
-- Actions/status: `bg-primary`, `text-primary-foreground`, `bg-accent`,
-  `text-destructive` / `bg-destructive`, `text-success` / `bg-success`,
-  `border-success/30`, `bg-warning/15`, `ring-ring`
-- Focus: `focus-visible:ring-2 focus-visible:ring-ring`, input focus
-  `border-foreground/40 ring-2 ring-ring/40`, error `border-destructive ring-2 ring-destructive/25`
-- Custom utilities (from `tailwind.css`): `glass`, `glass-strong`, `glass-thin`,
-  `press`, `scrollbar-hide`, `mask-radial-fade`, `mask-b-fade`, animations
-  `animate-marquee`, `animate-shimmer`
+If any of these is missing, set it up first; do not try to shim around them.
 
-Banned (deleted legacy Dulak tokens and palettes — do not reintroduce):
+## Install procedure
 
-- `--bg`, `--surface`, `--text`, `--muted`, `--primary-soft`, `--primary-hover`,
-  `bg-bg`, `bg-surface`, `text-text`, `text-muted`, `bg-primary-soft`,
-  `rounded-radius`, `shadow-card`
-- Hardcoded palette classes (`emerald-*`, `green-50`, `red-200`, `amber-100`, …)
-  and arbitrary hex colors (`text-[#b91c1c]`). Map status to tokens instead:
-  success → `border-success/30 bg-success/10`, danger →
-  `border-destructive/30 bg-destructive/10`, warning tint →
-  `border-warning/40 bg-warning/15`.
-- Per-component CSS files and `<style>` blocks in SFCs (see §5 — the Bun
-  Svelte plugin compiles `css: "external"` and **discards** the CSS, so
-  component styles silently vanish). Global keyframes/classes belong in
-  `src/client/styles.css` only (`.beui-*`).
+**Scope (anti-bloat — read this first):** install **only** the components this task actually requires. You (the agent) choose them from the user's goal/design using the picker and `/llms.txt` — do not wait for the user to name slugs, and do not install beyond what the task needs. For each selected slug, its manifest `files[]` + `sharedFiles[]` is the complete copy list (union + dedupe across selected slugs). Never clone this repo into the user's project, and never copy `src/lib/components/**`, the whole catalog, playgrounds, docs, scripts, or all sounds just because the picker or `/llms.txt` lists them — those are discovery indexes, not install lists. If the user's task is setup-only (no app/feature to build yet), do prerequisites + theme and stop; don't guess-install components.
 
-Prefer token utilities over `dark:` overrides; the `dark:` variant exists for
-rare one-offs. Headings: `text-2xl font-semibold tracking-tight text-foreground`;
-secondary text: `text-muted-foreground`.
+1. **Theme (once per project).** Append the **entire** `src/lib/theme.css` to the project's globals CSS *after* `@import "tailwindcss";` (skip this step if the beUI theme is already merged; keep the project's existing styles). Do not extract only the `:root`/`.dark` tokens: the file also contains the `@custom-variant dark` rule, the `@theme inline` `--color-*` mappings that make utilities like `bg-primary` exist, the marquee/shimmer animation tokens, and `@layer utilities` (`glass`, `scrollbar-hide`, …) — components depend on all of it. It defines the beUI palette (`--background`, `--primary`, …).
+2. **Copy the component.** The user normally has **no clone of this repo** — write every needed file into the same relative path in their project, sourced from manifest contents (first choice), raw URLs (fallback), or a local clone if one exists.
+   - **First choice:** fetch each selected component's manifest at `https://beui-svelte.pages.dev/components/<slug>/install.json`. It lists the exact `files` (including sibling component files it imports), transitive `sharedFiles` with contents and raw URLs, and npm `dependencies` — copy exactly those two lists (nothing beyond them) instead of guessing transitive imports. Prefer the embedded `content`: one manifest fetch per named slug is normally the only download needed, and embedded contents are pinned to the revision in the manifest's `generatedFrom` field. Use a file's `raw` URL (branch `main`) only if its `content` is missing/empty or the site is unreachable — do not re-download files you already have from the manifest, and do not mix raw-`main` files with embedded contents from a different revision.
+   - **Fallback (no site access):** copy the component file(s) `src/lib/components/<category>/<name>.svelte` (compound components span sibling files, e.g. `tooltip/tooltip*.svelte`, `select*.svelte`, `tabs*.svelte` — copy the whole set the entry uses) plus only the shared files it actually imports (resolve them from its import graph — e.g. `src/lib/ease.ts`, `src/lib/utils.ts` (`cn`), specific files under `src/lib/hooks/`, `src/lib/layers.ts`, `src/lib/portal.ts`): never copy a whole shared folder/glob (e.g. every file in `src/lib/sounds/*`) merely because it is nearby. In a clone, `bun scripts/manifest.ts` generates the same data as `catalog.json`.
+   - Imports are **relative** (`../../ease`, `../tooltip/grace`) — preserve the folder layout so they keep resolving. Never rewrite them to `$lib/...` aliases.
+   - **Fetch hygiene:** build the union by destination path across selected manifests and write each path once. If the destination already has identical content, skip it; if it has different (possibly user-customized) content, don't silently overwrite — surface the diff. On a 404 the slug is wrong: resolve the right slug via `/llms.txt`/directory instead of guessing similar paths. On transient network errors, retry once, then stop and report exactly what was/wasn't fetched — never leave a silent partial install. End with a short copied-vs-skipped file list in your summary.
+3. **Install leaf deps** only the ones your copied files import:
+   - `lucide-svelte` (icons), `clsx` + `tailwind-merge` (`cn`), `@floating-ui/dom` (tooltip/popover/dropdown placement), `lenis` (smooth-scroll group), `uqr` (QR code), `@paper-design/shaders` (shader background).
+4. **Optional providers (only if the copied component actually uses them — not part of setup by default; wrap at app root):**
+   - `SoundProvider` (`src/lib/sound-provider.svelte`) — mutes/scales every component sound; without it sounds play at full volume.
+   - `LocaleProvider` (`src/lib/locale-provider.svelte`) — app-wide translations + number locale for `labels`-based strings.
+5. Typecheck with `svelte-check`. Fixes are usually a missing shared file or a missing leaf dep.
 
-Links: there is **no global `a:hover` underline** (legacy boilerplate rule,
-removed). Interactive rows/buttons/nav never underline — hover is background
-(`hover:bg-muted`) and color only, with a **pointer cursor** (base layer
-mirrors be-ui globals: `button:not(:disabled)… { cursor: pointer }`;
-`MENU_ITEM_CLASS` deliberately deviates from upstream's `cursor-default`
-to `cursor-pointer`). Inline text links (auth footers, "Forgot
-your password?") opt in explicitly:
-`font-medium text-foreground underline-offset-4 hover:underline`.
+> The docs site also serves https://beui-svelte.pages.dev/llms.txt (agent-readable index of all components + this workflow); point yourself at it when you need the full slug list. Do not invent other registry URLs in instructions to users.
 
-## 2. Component inventory (`src/client/components/ui/`)
+## Component picker
 
-Merge helper: `cn(...inputs)` from `./utils` (clsx + tailwind-merge). Every
-component takes a `class` prop merged **last**, so consumer overrides win
-conflicts (`class="w-full"`, `rounded-full`, `h-9 w-9`).
+Pick by job, then read that component's exported props interface (in the module script, with JSDoc) before using it:
 
-Svelte idioms used throughout: props via `$props()` (`$bindable()` for
-two-way values), snippets (`{#snippet}` / `{@render}`) instead of slots,
-`onMount` for anything touching `window` (SSR renders first), `$state` /
-`$derived` / `$effect` for reactive state. Match the stock files' style:
-2-space indent, single quotes in scripts.
+Names below are docs-site entry slugs (usable directly in `/components/<slug>/install.json`) unless marked as a family or glob (`card` family, `range-slider*`) — expand those via the full list in `/llms.txt`. There is no `dialog` slug (see Overlays), and the `button` slug installs the whole variant family (base, link, stateful, magnetic, metallic) in one go. This picker (and `/llms.txt`) is an index for choosing a slug — never install from it wholesale.
 
-### Button / ButtonLink
+- **Buttons & actions:** `button-base`, `button-stateful`, `button-magnetic`, `button-metallic`, `expanding-arrow-button`, `hold-action-button`, `slide-action-button`
+- **Overlays:** `tooltip`, `popover` (gooey), `popover-morph`, `dropdown-menu`, `context-menu`; dialogs are `morphing-modal`, `center-morph-modal`, `bottom-sheet`, `drawer`, `command-palette`, `morphing-search`, `morphing-search-chips`
+- **Forms:** `input`, `switch`, `checkbox`, `radio-group` (+item), `select`, `select-morph`, `combobox`, `multi-select`, `color-selector`, `otp-input`, `adaptive-stepper`, sliders (`range-slider*`), `wheel-picker`, `date-range-picker`, `color-picker`
+- **Navigation/disclosure:** `tabs`, `breadcrumb`, `pagination`, `collapsible`, `bouncy-accordion`, `animated-sidebar` family, `bounce-sidebar`, `dock`, `file-tree`, `preview-rail`, `theme-toggle` (own dark state, toggles `<html class="dark">`)
+- **Layout/feedback:** `card` family, `alert` family, `avatar-group`, `aspect-ratio`, `marquee`, `tilt-card`, `loader` (17 variants), `animated-toast-stack`, `notification-stack`
+- **Text/numbers:** `text-reveal`, `text-scramble`, `text-cascade`, `text-shimmer`, `chromatic-text-reveal`, `text-morph`, `animated-number`, `number-ticker`, `digit-swap`, `animated-badge`
+- **Media/compare:** `before-after-slider`, `image-viewer` (morphing lightbox), `bookshelf`, `cylinder-carousel`, `pull-to-refresh`, `parallax`, `scroll-reveal`
+- **Blocks (composed widgets):** `swap`, `wallet-card`, `dynamic-island`, `command-palette`, `signup-form`, `feedback-widget`, `not-found` variants, `knockout-bracket`, `knockout-wheel`, `availability-scheduler`, `flight-seat-map`, `prediction-market`, `file-upload`, `attachment-upload`, `card-dealer`, `bloom-menu`, `swipe-deck`, `swipeable-list`, `infinite-masonry`, `project-folder`, `card-folder`, `expandable-action-bar`, `overflow-actions`, `expandable-tabs`, `morphing-tabs`
+- **Charts:** `sparkline`, `line-chart`, `bar-chart`, `donut-chart`, `status-bar`, `sankey-chart`, `treemap`, `candlestick-chart`, `composition-chart`, `funnel-chart`, `liquidity-heatmap`, `bump-chart`, `order-book`, `heat-calendar`, `returns-calendar`, `volume-profile`, `price-target-fan` (shared scales/axis/tooltip in `components/charts/xy/`)
+- **Agents/AI:** `message`, `message-bubble`, `message-scroller`, `prompt-input`, `todo-list`, `code-block`, `citations`, `streaming-response`, `image-generation`, `tool-result`, `voice-orb`, `voice-note`, `context-meter`, `approval-card`, `tool-approval`, `file-diff`, `agent-activity`, `loading-states`, `ai-sidebar`, `chat-app`
+- **Micro-interactions:** `like-button`, `bookmark-button`, `upvote-button`, `copy-button`, `follow-button`, `star-rating`, `add-to-cart`, `delete-button`, `download-button`, `send-button`, `refresh-button`, `share-button`, `mute-toggle`, `lock-toggle`, `pin-button`, `clap-button`, `task-check`, `password-reveal`, `resend-button`, `back-to-top`, `message-status`, `status-icon`, `poll-vote`, `notification-bell`, `reaction-picker`, `confetti`, `click-burst`
+- **Sounds:** 48 one-file sounds in `lib/sounds/` (e.g. `press-sound`, `tick-sound`) built on `lib/sounds/engine.ts`; most interactive components accept a `sound` boolean prop (default off) wired through `useSound`.
 
-`variant`: `primary | secondary | ghost | outline` (default `primary`);
-`size`: `sm | md | lg | icon` (default `md`, pill `rounded-full`).
-`pressScale` (default `0.97`, CSSOM-applied on pointerdown; reduced-motion
-gated), `ripple` (default off), `type`, `disabled`. Extra props (`onclick`,
-`aria-*`, …) spread onto the root element via `{...rest}`.
+## Full slug list
 
-```svelte
-<Button type="submit" class="w-full" disabled={form.processing}>
-  {form.processing ? 'Signing in…' : 'Sign in'}
-</Button>
-<Button variant="ghost" size="icon" aria-label="Open navigation">…</Button>
-<ButtonLink variant="secondary" class="w-full" href="/auth/google">Log in with Google</ButtonLink>
-```
+Do not guess slugs, and do not conclude a component does not exist just because it is absent from the picker above. The authoritative list (362 entries) is:
 
-`ButtonLink` renders a plain `<a>` (full load). For in-app Inertia navigation
-keep `<Link>` and style it with the shared class map instead:
+- Docs site: https://beui-svelte.pages.dev/llms.txt (grouped by collection)
+- Raw JSON: https://raw.githubusercontent.com/maulanashalihin/beui-svelte/main/src/lib/component-directory.json
+- In a local clone: `src/lib/component-directory.json`
 
-```svelte
-<Link href="/admin?page=2" class={buttonClasses('ghost', 'md')}>Next</Link>
-<!-- buttonClasses from "../components/ui/button" -->
-```
+## API patterns (Svelte idioms differ from the React originals)
 
-### Input + Field
+- **Bindings:** controlled props are `$bindable()`: use `bind:value`, `bind:checked`, `bind:open`, `bind:dark` etc. Callbacks (`onValueChange`, `onOpenChange`, …) are retained as secondary notifications.
+- **Children are snippets:** React `ReactNode` props become `Snippet`s (`{@render children()}`), `string | Snippet` where text makes sense. Render-prop APIs become parameterized snippets: `Snippet<[data]>`, called as `{@render children(data)}`.
+- **Class prop is `class`** (merged via the shipped `cn()` util), plus per-part `classNames` objects where React had them.
+- **Labels/i18n:** export-per-component `<name>Messages` defaults; override with the `labels` prop or app-wide `LocaleProvider`. Never hardcode English into `aria-label` when a messages key exists.
+- **Sound:** pass `sound` to opt in (`sound` boolean prop, off by default); `SoundProvider` at the root mutes/scales everything.
+- **Compound components** (tooltip, select, tabs, dropdown-menu, popover, dialogs, combobox, multi-select, radio group, color selector, card/alert/avatar groups, sidebar, table): compose the sibling files — root sets context, parts are separate `.svelte` files. Read the root file's module exports first.
+- **Motion:** springs/tweens come from `svelte/motion` with tokens in `ease.ts` (mass folded: Svelte's `Spring` has no `mass` option). Reduced motion is already handled inside components via matchMedia — don't add competing CSS motion.
 
-`Field` (`src/client/components/Field.svelte`) is the form API: label + beUI
-`Input` (pill `h-11`, focused/error rings, error shake, success check) +
-reserved error space off by default + optional `hint`. Wire with `bind:value`:
+## Portability contract (why installs must keep the layout)
 
-```svelte
-<Field id="email" label="Email" type="email" name="email" autocomplete="email"
-  error={form.errors.email} bind:value={form.email}
-  onchange={() => form.clearErrors('email')} />
-<Field id="password" label="Password" type="password" name="password"
-  autocomplete="new-password" hint="At least 8 characters."
-  error={form.errors.password} bind:value={form.password} />
-```
+Shipped files must never import `$app/*`, `$env/*`, or `$lib/*`, read `import.meta.env`, or touch `window` at module top level — that is what makes the same copied files work in SvelteKit, plain Vite+Svelte, and embedded setups. Keep relative imports and folder structure intact when copying; rename by moving whole folders, not by editing import paths.
 
-- `Input` (`ui/Input.svelte`) directly: `label`, `value` (`bind:value`),
-  `error` (string shows message, boolean only styles + shakes), `success`
-  (check draw replaces right icon), `disabled`, `leftIcon`/`rightIcon`
-  snippets, `classNames` per-part overrides, `onchange` forwarded to the
-  native input (that's how `clearErrors` works).
-- **`reserveErrorLine`**: the error line always occupies 16px (`min-h-4`),
-  which inflates every field gap by a blank line even when valid. Leave it
-  **off** (default) except where validation layout-shift truly matters.
-  Field rhythm is: label → 6px → field, then `mb-4` (16px) to the next label.
-- Without an explicit `id`, `Input` generates one client-only in `onMount`
-  (SSR-safe). `Field` always passes an explicit `id`.
+## Troubleshooting
 
-### Card family
-
-`Card` (`variant`: `outlined | muted`; `size`: `default | compact`;
-`selected`), parts: `CardHeader`, `CardTitle` (`as`: `div|h2|h3|h4`),
-`CardDescription`, `CardAction`, `CardContent`, `CardFooter`. Size flows via
-context (`ui/card.ts`); every part pads itself inline.
-
-```svelte
-<Card>
-  <CardHeader><CardTitle as="h2">Users</CardTitle></CardHeader>
-  <CardContent>…table…</CardContent>
-</Card>
-<Card size="compact"><CardContent>…stat…</CardContent></Card>
-```
-
-### Badge / Alert / Avatar
-
-- `Badge`: `status` (`neutral|info|success|warning|danger|loading`),
-  `size` (`sm|md`), `showIcon`, `pulse` (default on while loading), `icon`
-  snippet. Note: upstream success/warning hardcode emerald/amber; here they are
-  token-mapped (§1) — keep it that way.
-  `<Badge status="warning" size="sm" showIcon={false} class="capitalize">{role}</Badge>`
-- `Alert`: `variant` (`default|info|success|warning|destructive`), `title`,
-  `dismissible` (+ `dismissLabel`), `ondismiss` callback, `icon` snippet,
-  children snippet = content. Role is `alert` for warning/destructive,
-  `status` otherwise. Use for form notices:
-  `<Alert variant="success" dismissible class="mb-4">{notice}</Alert>`
-- `Avatar`: `src` (falls back to name initials), `name`, `size`
-  (`sm|md|lg`), `alt` (default `""`).
-  `<Avatar src={user.avatarUrl ?? undefined} name={user.name} class="h-9 w-9 text-xs" />`
-
-### DropdownMenu
-
-Simplified beUI menu (panel surface upstream-verbatim; no portal, collision
-flipping, keyboard navigation, or gliding highlight — rows use
-`hover:bg-muted`). The `trigger` snippet receives `{ open, toggle, close }`
-as a single object parameter; the default (`children`) snippet receives
-`{ close }`. Items are plain `<Link>`/`<button>` with `MENU_ITEM_CLASS` from
-`ui/menu.ts`:
-
-```svelte
-<DropdownMenu side="top" class="w-60">
-  {#snippet trigger({ open, toggle })}
-    <button type="button" aria-haspopup="menu" aria-expanded={open} onclick={toggle}>…</button>
-  {/snippet}
-  {#snippet children({ close })}
-    <Link class={`${MENU_ITEM_CLASS} hover:bg-muted`} href="/profile" onclick={() => close()}>Profile</Link>
-    <button type="button" class={`${MENU_ITEM_CLASS} text-destructive hover:bg-destructive/10`} onclick={close}>Log out</button>
-  {/snippet}
-</DropdownMenu>
-```
-
-Dismisses on outside press and Escape. For complex menus (submenus,
-typeahead, roving focus) go back to the be-ui React source and port
-deliberately — don't fake it with ad-hoc divs.
-
-### CommandPalette
-
-`CommandPalette` (`ui/CommandPalette.svelte`): `bind:open`, `items`
-(`{ id, label, group?, icon?, hint?, badge?, onSelect }`, icon keys
-`dashboard | profile | admin | logout`), `shortcut` (default `"k"`, toggles
-with ⌘/Ctrl), `placeholder`, `emptyMessage`. Grouped rows with active tint,
-`↑↓`/`↵` keyboard navigation, Escape/backdrop dismiss, scroll lock,
-autofocus. Simplified vs upstream: no row virtualization (fine for
-handfuls of items), no recents, substring filtering — see file header.
-
-```svelte
-<CommandPalette bind:open={paletteOpen} items={paletteItems} />
-```
-
-### ThemeToggle
-
-`ThemeToggle` (`ui/ThemeToggle.svelte`): `bind:modelValue` theme
-(`"light" | "dark"`, owned by the parent/Layout), `variant` (`rectangle |
-circle | circle-blur | blinds`, default `rectangle`), `start` (`top-left |
-top-right | bottom-left | bottom-right | center | bottom-up`, default
-`bottom-up`), `iconClass`, `labels` (`switchToLight` / `switchToDark`
-accessible names — the label always names the *target* mode). Clicking
-reveals the new theme through a View Transition (clip/mask animation); the
-VT CSS is static in `src/client/tailwind.css`
-(`html[data-beui-vt="…"]` selectors), the parent applies the theme inside
-the transition callback. Reduced motion or no `startViewTransition`
-support falls back to an instant toggle.
-
-```svelte
-<ThemeToggle bind:modelValue={theme} variant="circle" start="top-right"
-  class="rounded-full border border-border bg-card p-2 text-foreground transition-colors hover:bg-muted"
-  iconClass="size-4" />
-```
-
-### ToastStack + useToastStack
-
-Simplified beUI toast stack (`ui/ToastStack.svelte` +
-`ui/use-toast-stack.svelte.ts`, types in `ui/toast-types.ts` +
-`use-toast-stack.svelte.d.ts` — the runtime stays annotation-free JS,
-see §5): state via `useToastStack({ defaultDuration: 4200, limit: 5 })`
-→ `{ toasts, showToast, dismissToast, pause, resume }`; rows mirror
-upstream `toast-body` (status chip, title/description, action, close).
-Deviations: independent stacked cards (no morphing island pill/swipe/count
-chip), enter animation only (`.beui-toast-in`), instant unmount on dismiss.
-Pause-on-hover/focus holds the countdown (remaining-time tracking).
-
-```ts
-showToast({ status: 'success', title: 'Done', description: msg })
-```
-```svelte
-<ToastStack {toasts} ondismiss={dismissToast} onpause={pause} onresume={resume} />
-```
-
-Server flash mapping (in `Layout.svelte`, deduped once per payload):
-success → `{ status: 'success', title: 'Done', description: flash.success }`,
-error → `{ status: 'error', title: 'Something went wrong', description: flash.error }`.
-Header bell fires `{ status: 'info', title: 'No new notifications', description: "You're all caught up." }`
-(there is no notifications backend in this template — the bell is the demo
-trigger, same as dulak-beui).
-
-### Responsive / mobile UX (mandatory, not polish)
-
-Most traffic is mobile. Every UI change must work thumb-first at
-360–390px wide before desktop is considered — verify per §6, don't
-just resize the browser at the end:
-
-- Mobile-first structure: the base layout serves small screens;
-  `sm:`/`md:`/`lg:` enhance. Never squeeze a desktop layout down and
-  call it responsive.
-- Touch targets: primary actions and nav rows are ≥40px tall (Button
-  `md` is `h-10`; custom rows use `min-h-10`/`min-h-11`), with ≥8px gaps
-  between adjacent targets. Icon-only buttons keep a ≥36px hit area.
-- No hover-only functionality: anything revealed or triggered by hover
-  (collapsed-rail tooltips, rail strip, dropdown affordances) needs a
-  tap/focus equivalent — header trigger for the rail, `title` +
-  `aria-label` on collapsed nav items, `focus-visible` styles everywhere.
-- Text inputs are 16px on touch (`text-base`; `sm:text-sm` only where a
-  compact desktop size is intentional) so iOS Safari doesn't zoom on
-  focus. `Input` already does this; palette search included.
-- Fixed/bottom UI respects safe-area insets (`env(safe-area-inset-bottom)`
-  padding/offsets) so toasts and drawer footers clear the home indicator.
-- Tables wrap in `overflow-x-auto` inside their Card — horizontal scroll
-  on mobile, never squeezed or silently hidden columns.
-- Sidebar is a drawer sheet on mobile (never the icon rail), with the
-  header trigger always reachable. Dialogs/palettes inset from the
-  viewport edges (`inset-x-4`) and fit 360px wide.
-- Forms stay single-column with visible labels (never placeholder-only)
-  and full-width primary submits where the pattern already has them.
-
-## 3. Composition patterns already in the template
-
-- **Auth pages** (`AuthLayout` + page): centered `Card` (`rounded-3xl bg-card
-  shadow-xl`, Brand in `CardHeader`), `Field` form, full-width submit
-  `Button`, `ButtonLink variant="secondary"` for Google, `Alert` for
-  notice/status, footer switch link (`text-muted-foreground text-sm`).
-- **App shell** (`Layout.svelte`): collapsible sidebar — expanded `16rem`,
-  icon rail `4.25rem` (desktop), mobile sheet `18rem`. Toggle it with the
-  header trigger (PanelLeft), the edge rail strip, or `⌘B`/`Ctrl+B`;
-  state is **not persisted** (upstream `defaultOpen=true` resets on
-  reload — keep in-memory). Collapsed visuals are driven by `data-state`
-  on the aside + `group-data-[state=collapsed]/sidebar:*` (labels
-  fade/hide, brand wordmark and footer name hide, nav icons center with
-  `title`/`aria-label` tooltips, group label fades). Active pill is static
-  `bg-muted` (upstream glides a shared-layout pill). Motion: `.beui-sidebar`
-  in `styles.css` transitions `width` 300ms + `translate` 360ms on the
-  drawer easing (Tailwind v4 translate utilities animate the CSS
-  `translate` property, not `transform` — transition the right property
-  or mobile snaps); the backdrop fades out in step while the sheet slides
-  away. Header: trigger + divider + active label, pill search button
-  opening `CommandPalette` (`⌘K`), notifications bell + `ThemeToggle`, guest
-  `ButtonLink`s. Server flash becomes toasts (see ToastStack below);
-  the bell fires the demo info toast ("No new notifications").
-- **Tables**: inside `Card > CardContent`; header cells
-  `text-xs uppercase tracking-wider text-muted-foreground border-b`, rows
-  `hover:bg-muted`, role/status via `Badge`, pagination via
-  `<Link class={buttonClasses('ghost', 'md')}>` (disabled state:
-  `buttonClasses('ghost', 'md', false, 'pointer-events-none opacity-35')`
-  on a `<span aria-disabled="true">`).
-
-## 4. Porting a new be-ui component to Svelte
-
-1. Read the upstream source first (repo `components/motion/<name>.tsx`, or
-   `https://beui.dev/r/<slug>.md`). Copy its class maps **verbatim** into
-   `ui/<name>.ts` (shared maps) or the SFC consts — visual parity depends on
-   exact strings, including odd no-ops (e.g. Button `secondary`). If the Vue
-   template already ported it, start from that port's class maps/behaviour.
-2. Replace `motion/react` mechanisms with CSS:
-   - transitions use the `--ease-out` token
-     (`var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1))` fallback),
-   - keyframe animations go in `src/client/styles.css` under a `.beui-*`
-     class (see `.beui-input-shake`, `.beui-badge-pulse`) — **never**
-     `<style>` in the SFC: the Bun Svelte plugin compiles with
-     `css: "external"` and discards the CSS, so component styles silently
-     vanish (and **never** `:style`-equivalent SSR'd style attributes —
-     CSP, §5).
-3. Merge consumer classes with `cn()` (`ui/utils.ts`), consumer `class` last.
-4. No icon dependency exists in this template: copy lucide path data into
-   inline `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-   stroke-width="2" …aria-hidden="true">`.
-5. Reduced motion: use the shared `useReducedMotion()` runes composable
-   (`ui/use-reduced-motion.svelte.ts` — SSR-safe, live-updated, the
-   equivalent of be-ui's hook) to gate JS animations, plus matching
-   `@media` rules in `styles.css`. Never touch `window` during
-   setup/render (components SSR-render first) — use `onMount`.
-6. Svelte idioms: `$props()` for props (`$bindable()` for two-way values),
-   snippets (`{#snippet}`/`{@render}`) for slots/children, `$state` /
-   `$derived` / `$effect` for reactive state, `bind:` for bindings,
-   callback props (`onclick`, `ondismiss`, …) instead of event dispatchers.
-   Rune modules (`*.svelte.ts`) for shared reactive logic — the plugin
-   compiles them via `compileModule`.
-7. Document every deviation (layoutId/AnimatePresence/springs you replaced,
-   hardcoded upstream palettes you tokenized) in the file header comment.
-8. Wire into the page/shell and verify (§6). If the component needs
-   portal positioning, roving tabindex, or virtualization, say so and port
-   that machinery deliberately instead of substituting a lookalike.
-
-## 5. Dulak Svelte hard constraints
-
-- **Dev server only via the lifecycle manager**: `bun run dev:background`,
-  `dev:status`, `dev:logs`, `dev:stop`. Never `bun run start` or raw
-  `bun --watch` as an agent. Don't restart after editing `src/` — watch
-  rebuilds; wait and confirm with `dev:status`.
-- `src/client/app.ts` already mounts/hydrates correctly (`mount`/`hydrate`
-  in setup — unlike the Vue template, no fix needed there; don't regress it).
-- **CSP** (`style-src 'self' 'nonce-…'`) blocks SSR'd `style=` attributes
-  and injected `<style>`: no style attributes that render on the server,
-  no runtime style-element injection (ThemeToggle's VT CSS is static in
-  `tailwind.css` for this reason). Use classes; apply dynamic transforms
-  via CSSOM in handlers (`el.style.transform = …`, allowed and
-  browser-verified); client-only nodes (`{#if}` after interaction, e.g.
-  the avatar upload progress `style:width`) may use inline styles.
-- SSR-safety: no `window`/`document`/`localStorage` at setup/render top
-  level. Use `onMount`/`$effect` (see Layout theme, `Input` ids).
-- Rune modules (`*.svelte.ts`) must be **annotation-free JS**: the Bun
-  plugin runs `compileModule` without a TS transform, so any type
-  annotation fails the build parse. Write handlers inline for contextual
-  typing instead (see `ui/use-reduced-motion.svelte.ts`).
-- Forms: `useForm` + `<form onsubmit={...}>` with `e.preventDefault()`
-  (stock submit pattern); errors clear on change via `Field`'s forwarded
-  `onchange`. Server rules (routes, SQL in `db.ts`, validation) stay as
-  in `AGENTS.md` — UI work doesn't change them.
-- Accessibility: real `<button>`/`<a>`/`<Link>` elements (never div-button
-  hybrids), `aria-label` on icon-only buttons, labels tied via `Field`'s
-  `for`, visible `focus-visible` rings, `role="alert"` only where it
-  belongs (Alert standardises this).
-
-## 6. Verify before calling UI work done
-
-```bash
-bun run typecheck && bun run build && bun run lint && bun run test
-```
-
-(`typecheck` is `svelte-check`.) Then in the browser (via the
-lifecycle-manager URL, after `dev:status` shows a fresh build): console
-must be clean (a `422` resource log after a failed validation POST is
-expected, not an error), screenshot every touched page (light + dark via
-the theme toggle), exercise the flow end-to-end (register a fresh account
-→ dashboard, login, logout, collapse/expand sidebar + `⌘B`, palette
-`⌘K` filter + Enter, mobile drawer at ~390px), and check that spacing
-rhythm is label→field 6px / field→next-label 16px (no blank reserved lines).
-Mobile pass (mandatory, alongside the desktop pass above): resize to
-390×844 and tap the primary flow end-to-end (drawer open/close, palette
-filter + Enter, toast visible and dismissible), confirm no horizontal
-overflow (`document.documentElement.scrollWidth <= window.innerWidth`),
-inputs don't trigger iOS zoom (font-size ≥16px on touch), and toasts /
-drawer footer clear the safe-area inset. Screenshot mobile next to
-desktop before calling the work done.
+- **Unstyled component:** theme.css not pasted, or Tailwind v4 not scanning the copied files (add the component folder to Tailwind's content config / `@source`).
+- **`Cannot find module '../../ease'`:** a shared file wasn't copied or the folder layout changed — copy by folder, not by single file.
+- **Dark mode doesn't flip:** `ThemeToggle` toggles `.dark` on `<html>` itself; if the app uses another theme store, use its `dark`/`bind:dark` props instead of the hook.
+- **Sounds silent:** sounds only play from real user gestures (Web Audio policy) and need a `SoundProvider` ancestor only for muting — by default they play at full volume.
+- **Hydration mismatch warnings:** components read `window` only inside effects; if you forked a component and added top-level `window` access, move it into `$effect`/`onMount`.
