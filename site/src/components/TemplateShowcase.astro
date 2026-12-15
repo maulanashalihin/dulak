@@ -10,7 +10,6 @@ const templates = [
     code: `import { Head, Link, useForm } from "@inertiajs/react";
 import AuthLayout from "../components/AuthLayout";
 import Field from "../components/Field";
-import "../components/AuthLayout.css";
 
 export default function Login() {
   const form = useForm({ email: "", password: "" });
@@ -23,16 +22,16 @@ export default function Login() {
   return (
     <AuthLayout>
       <Head title="Login" />
-      <h1 className="auth-sub">Welcome back</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h1>
       <form onSubmit={submit} noValidate>
         <Field id="email" label="Email" error={form.errors.email}>
           <input
-            id="email" type="email" autoComplete="email"
+            id="email" type="email" autoComplete="email" className="flex h-11 w-full rounded-full border border-border bg-background px-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={form.data.email}
             onChange={(e) => form.setData("email", e.target.value)}
           />
         </Field>
-        <button className="btn btn-primary btn-block" type="submit"
+        <button className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50" type="submit"
                 disabled={form.processing}>
           {form.processing ? "Signing in…" : "Sign in"}
         </button>
@@ -63,13 +62,13 @@ export default function Login() {
 </script>
 
 <AuthLayout>
-  <h1 class="auth-sub">Welcome back</h1>
+  <h1 class="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h1>
   <form onsubmit={submit} novalidate>
     <Field id="email" label="Email" error={form.errors.email}>
-      <input id="email" type="email" bind:value={form.email}
+      <input id="email" type="email" class="flex h-11 w-full rounded-full border border-border bg-background px-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" bind:value={form.email}
              onchange={() => form.clearErrors('email')} />
     </Field>
-    <button class="btn btn-primary btn-block" type="submit"
+    <button class="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50" type="submit"
             disabled={form.processing}>
       {form.processing ? 'Signing in…' : 'Sign in'}
     </button>
@@ -99,13 +98,13 @@ function submit() {
 <template>
   <Head><title>Login</title></Head>
   <AuthLayout>
-    <h1 class="auth-sub">Welcome back</h1>
+    <h1 class="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h1>
     <form @submit.prevent="submit" novalidate>
       <Field id="email" label="Email" :error="form.errors.email">
-        <input id="email" type="email" v-model="form.email"
+        <input id="email" type="email" class="flex h-11 w-full rounded-full border border-border bg-background px-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" v-model="form.email"
                @change="form.clearErrors('email')" />
       </Field>
-      <button class="btn btn-primary btn-block" type="submit"
+      <button class="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50" type="submit"
               :disabled="form.processing">
         {{ form.processing ? "Signing in…" : "Sign in" }}
       </button>
