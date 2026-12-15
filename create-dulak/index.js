@@ -11,61 +11,39 @@ import { argv, exit } from "node:process";
 const REPO = "maulanashalihin/dulak";
 
 /**
- * Templates are a 2D matrix: framework × styling.
- * Each combination maps to a git branch in the Dulak repo.
+ * Templates map 1:1 to git branches in the Dulak repo.
+ * All templates use Tailwind CSS v4 + beUI tokens.
  *
- * Frameworks:  React (default → main), Svelte, Vue
- * Styling:     vanilla CSS (co-located / scoped <style>), Tailwind CSS v4
+ * Frameworks:  React (default -> main), Svelte, Vue
  */
 const FRAMEWORKS = [
 	{
 		id: "react",
 		label: "React 19",
 		hint: "default",
-		styling: {
-			vanilla: { ref: "main", name: "default" },
-			tailwind: { ref: "template/react-tailwind", name: "react-tailwind" },
-		},
+		ref: "main",
+		name: "default",
 	},
 	{
 		id: "svelte",
 		label: "Svelte 5",
-		styling: {
-			vanilla: { ref: "template/svelte-vanilla", name: "svelte-vanilla" },
-			tailwind: { ref: "template/svelte-tailwind", name: "svelte-tailwind" },
-		},
+		ref: "template/svelte-tailwind",
+		name: "svelte-tailwind",
 	},
 	{
 		id: "vue",
 		label: "Vue 3",
-		styling: {
-			vanilla: { ref: "template/vue-vanilla", name: "vue-vanilla" },
-			tailwind: { ref: "template/vue-tailwind", name: "vue-tailwind" },
-		},
+		ref: "template/vue-tailwind",
+		name: "vue-tailwind",
 	},
 ];
 
-const STYLINGS = [
-	{
-		id: "vanilla",
-		label: "Vanilla CSS",
-		hint: "co-located, no framework",
-	},
-	{
-		id: "tailwind",
-		label: "Tailwind CSS v4",
-		hint: "utility classes",
-	},
-];
-
-/** Flatten the matrix for --template lookup and help text. */
-const ALL_TEMPLATES = FRAMEWORKS.flatMap((fw) =>
-	Object.entries(fw.styling).map(([styleId, info]) => ({
-		name: info.name,
-		ref: info.ref,
-		label: `${fw.label} + ${STYLINGS.find((s) => s.id === styleId)?.label ?? styleId}`,
-	})),
-);
+/** Flatten the frameworks for --template lookup and help text. */
+const ALL_TEMPLATES = FRAMEWORKS.map((fw) => ({
+	name: fw.name,
+	ref: fw.ref,
+	label: `${fw.label} + Tailwind CSS v4`,
+}));
 
 /** Files/dirs to strip from the scaffolded project. */
 const CLEANUP = [
@@ -94,16 +72,13 @@ function help() {
                       \x1b[2m${ALL_TEMPLATES.map((t) => t.name).join(" | ")}\x1b[0m
 
 \x1b[1mTemplates:\x1b[0m
-  default            React 19 + vanilla CSS
-  svelte-vanilla     Svelte 5 + scoped <style> CSS
-  vue-vanilla        Vue 3 + scoped <style> CSS
-  react-tailwind     React 19 + Tailwind CSS v4
+  default            React 19 + Tailwind CSS v4
   svelte-tailwind    Svelte 5 + Tailwind CSS v4
   vue-tailwind       Vue 3 + Tailwind CSS v4
 
 \x1b[1mExamples:\x1b[0m
   \x1b[36mbun create dulak\x1b[0m my-app
-  \x1b[36mbun create dulak\x1b[0m my-app --template svelte-vanilla
+  \x1b[36mbun create dulak\x1b[0m my-app --template svelte-tailwind
   \x1b[36mbun create dulak\x1b[0m my-app --no-install
 
 \x1b[1mLinks:\x1b[0m
@@ -181,7 +156,7 @@ async function main() {
 		}
 	}
 
-	// Select template: --template bypasses both prompts.
+	// Select template: --template bypasses the prompt.
 	let template;
 	if (templateName) {
 		template = resolveTemplate(templateName);
@@ -208,24 +183,11 @@ async function main() {
 
 		const framework = FRAMEWORKS.find((fw) => fw.id === frameworkChoice);
 
-		// Step 2: Styling selection (arrow-key navigation).
-		const stylingChoice = await clack.select({
-			message: "Select a styling approach:",
-			options: STYLINGS.map((s) => ({
-				value: s.id,
-				label: s.label,
-				hint: s.hint,
-			})),
-		});
-		if (clack.isCancel(stylingChoice)) {
-			clack.cancel("Cancelled.");
-			exit(1);
-		}
-
-	template = {
-		...framework.styling[stylingChoice],
-		label: `${framework.label} + ${STYLINGS.find((s) => s.id === stylingChoice)?.label ?? stylingChoice}`,
-	};
+		template = {
+			name: framework.name,
+			ref: framework.ref,
+			label: `${framework.label} + Tailwind CSS v4`,
+		};
 	}
 
 // Download template from GitHub.
