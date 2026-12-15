@@ -307,13 +307,20 @@ Port on demand: the trigger is a concrete use case needing a component that
 dependencies), verify it (§6), and stop — never bulk-port the upstream
 catalog speculatively.
 
+0. Discover the right slug first: fetch `https://beui.dev/r` (live index of
+   `install_slugs` + `variants`) and resolve lookalikes via the origin beUI
+   skill's picker (`starc007/ui-components` `skills/beui/SKILL.md`, or
+   `https://beui.dev/docs/ai-agents`). Page names split into variant slugs
+   (e.g. `button-base`, `button-stateful`) — different components from the
+   pilot `Button`'s `variant` prop.
 1. Read the upstream source first (repo `components/motion/<name>.tsx`, or
    `https://beui.dev/r/<slug>.md`). Copy its class maps **verbatim** into
    `ui/<name>.ts` (shared maps) or the SFC consts — visual parity depends on
    exact strings, including odd no-ops (e.g. Button `secondary`).
 2. Replace `motion/react` mechanisms with CSS:
    - transitions use the `--ease-out` token
-     (`var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1))` fallback),
+     (`var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1))` fallback); animate
+     `transform`/`opacity` only, never layout properties,
    - keyframe animations go in `src/client/styles.css` under a `.beui-*`
      class (see `.beui-input-shake`, `.beui-badge-pulse`) — **never**
      `<style>` in the SFC (the Dulak Vue plugin throws) and **never**
