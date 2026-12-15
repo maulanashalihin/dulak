@@ -8,12 +8,12 @@ deploy.env
 data/uploads/
 .playwright-mcp/
 .playwright-cli/
+.wrangler/
 *.png
 .svelte-css-cache/
 .svelte-check/
 .tailwind.css
 
 .dulak/
-.llm-wiki/meta/
 site/.astro/
 coverage/
