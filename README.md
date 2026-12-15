@@ -364,4 +364,4 @@ which is imported before `styles.css` in `app.ts`.
   (or `react-tailwind`). The server side is adapter-agnostic — Inertia v3
   works with React, Svelte, or Vue. A verified Svelte 5 migration guide
   (Bun.build plugin, SSR, API mapping) is in the
-  [Svelte 5 migration guide](.llm-wiki/wiki/concepts/svelte-5-migration.md).
+  [Svelte 5 migration guide](.agents/skills/svelte-5-migration/SKILL.md).

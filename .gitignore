@@ -8,11 +8,11 @@ deploy.env
 data/uploads/
 .playwright-mcp/
 .playwright-cli/
+.wrangler/
 *.png
 .tailwind.css
 
 .dulak/
-.llm-wiki/meta/
 .svelte-css-cache/
 .svelte-check/
 site/.astro/

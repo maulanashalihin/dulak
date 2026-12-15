@@ -105,10 +105,10 @@ src/
    `src/client/components/ui/` (class maps verbatim in `button.ts` /
    `card.ts` / `menu.ts`); port new ones the same way — native Svelte,
    verbatim be-ui classes, no `motion/react`. Before creating or editing
-   UI, read `.llm-wiki/wiki/concepts/ui-design-principles.md` and
-   `ui-anti-patterns.md`. Forms use `useForm` + `<form>` from
+   UI, read `.agents/skills/ui-design-principles/SKILL.md` and
+   `.agents/skills/ui-anti-patterns/SKILL.md`. Forms use `useForm` + `<form>` from
    `@inertiajs/svelte` — see
-   `.llm-wiki/wiki/concepts/concept-inertia-form-patterns.md` for the
+   `.agents/skills/inertia-form-patterns/SKILL.md` for the
    decision rule and examples. Component inventory, usage snippets, and
    the be-ui→Svelte porting workflow live in
    `.agents/skills/beui-svelte/SKILL.md` — read it before UI work, and
