@@ -9,8 +9,8 @@ deploy.env
 data/uploads/
 .playwright-mcp/
 .playwright-cli/
+.wrangler/
 *.png
 .dulak/
-.llm-wiki/meta/
 site/.astro/
 coverage/
