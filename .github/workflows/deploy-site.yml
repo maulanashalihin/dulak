@@ -3,7 +3,7 @@ name: Deploy site to Cloudflare Pages
 on:
   push:
     branches: [main]
-    paths: ["site/**"]
+    paths: ["site/**", ".github/workflows/deploy-site.yml"]
 
 jobs:
   deploy:
@@ -22,6 +22,9 @@ jobs:
           cd site
           npm ci
           npm run build
+      # wrangler-action detects bun.lock at the repo root and shells out to
+      # bun to install wrangler — provide it.
+      - uses: oven-sh/setup-bun@v2
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
