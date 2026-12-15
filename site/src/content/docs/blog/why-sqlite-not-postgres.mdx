@@ -81,6 +81,16 @@ Notice none of these are "SQLite is too slow." They're "my architecture outgrew 
 
 And when that day comes, the swap is deliberate: replace `bun:sqlite` with a Postgres driver, rewrite `db.ts`. No ORM means no abstraction layer to migrate *through* — routes, auth, validation, SSR don't change, but nobody should pretend it's a config flip.
 
+## For small businesses, it is not close
+
+Most small businesses — a single-outlet shop, a clinic desk, a booking page — run one server and have nobody whose job is database administration. For that reality the comparison is not close:
+
+- **Zero maintenance.** There is no database server to install, patch, tune, or vacuum. The database is a file the app already owns; upgrades arrive with Bun, backups are a file copy (checkpoint first, per above), and there is no connection pool to exhaust or credentials to rotate.
+- **Nothing extra to pay for.** SQLite runs on the same cheap VPS as the app. A managed Postgres instance is a recurring line item that buys capacity a typical small-business workload will never reach — hundreds or thousands of requests a day against a ceiling measured in tens of thousands per second.
+- **Failure modes fit the team.** When the server dies, restore the file (or the Litestream replica) onto a new box and restart. That is an afternoon's work for a generalist, not a DBA incident.
+
+The honest boundary is the same as above: the moment several servers must write to one shared database in real time, SQLite stops being the answer. For a single-server small business, that moment may never come — and if it does, it arrives as a planned migration, not a fire drill.
+
 ## Common SQLite myths
 
 ### "SQLite is only for testing and prototypes"
