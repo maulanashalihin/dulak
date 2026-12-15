@@ -116,9 +116,8 @@ src/
    instead of overwriting. App CSP (`style-src` nonce) blocks
    runtime-injected `<style>`; components that inject CSS at runtime
    need it moved into `styles.css`/`tailwind.css` as static CSS.
-   Before creating or editing UI, read
-   `.agents/skills/ui-design-principles/SKILL.md` and
-   `.agents/skills/ui-anti-patterns/SKILL.md`. Forms use `useForm` + `<form>` from
+   Before creating or editing UI, follow the `beui-svelte` skill.
+   Forms use `useForm` + `<form>` from
    `@inertiajs/svelte` — see
    `.agents/skills/inertia-form-patterns/SKILL.md` for the
    decision rule and examples. Mobile/responsive UX is a requirement,
