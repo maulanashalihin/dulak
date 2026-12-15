@@ -1,6 +1,6 @@
 ---
 title: "SQLite beats Postgres — we benchmarked it"
-description: "SQLite is a file, not a server. No install, no connection pool, no credentials. The single-writer constraint everyone warns about is exactly why it wins on one node — we learned that the hard way in Rust and Go benchmarks."
+description: "SQLite is a file, not a server. No install, no connection pool, no credentials. The single-writer constraint is exactly why it wins on one node — benchmark evidence from Rust, Go, and Bun implementations."
 date: 2026-12-15
 authors:
   - maulana
@@ -8,12 +8,12 @@ tags:
   - database
   - sqlite
   - philosophy
-excerpt: "SQLite is a file, not a server. No install, no connection pool, no credentials. The single-writer constraint everyone warns about is exactly why it wins on one node — we learned that the hard way in Rust and Go benchmarks."
+excerpt: "SQLite is a file, not a server. No install, no connection pool, no credentials. The single-writer constraint is exactly why it wins on one node — benchmark evidence from Rust, Go, and Bun implementations."
 ---
 
 Every boilerplate comparison eventually reaches the database question: "Why SQLite? Shouldn't a production app use Postgres or MySQL?"
 
-It's a fair question — and the answer isn't "SQLite is better than Postgres." It's "SQLite is the right *starting* database, and Dulak is a *starting* point." What changed since I first wrote this post: I spent time benchmarking SQLite from Rust and Go, and lost — fair and square — before understanding why I'd been winning in Dulak all along.
+It's a fair question — and the answer isn't "SQLite is better than Postgres." It's "SQLite is the right *starting* database, and Dulak is a *starting* point." Recent benchmarks of SQLite behind Rust and Go servers clarify why: the constraint usually cited against SQLite turns out to be the reason it wins on a single node.
 
 ## Zero infrastructure
 
@@ -28,9 +28,9 @@ const db = new Database("app.sqlite");
 
 That's the entire setup. No server process, no port, no credentials, no driver dependency, no connection pool.
 
-## The lesson Rust and Go taught me: one writer is the feature
+## One writer, by design
 
-SQLite allows exactly one writer at a time. For years I treated that as a caveat to apologize for. Then we benchmarked SQLite behind a Rust HTTP server (Axum) and watched the textbook failure happen: a tuned pool of 8 connections lost pure writes to local Postgres, ~16–24K inserts/s against ~25.6K/s, and *wobbled* — worst-case latency spiking to 68ms while seven connections queued on one lock and retried through `busy_timeout`. A pool of 8 under write load is not 8 workers. It's 1 writer plus 7 connections fighting over it.
+SQLite allows exactly one writer at a time — usually cited as its main limitation. Benchmarking SQLite behind a Rust HTTP server (Axum) reproduced the textbook failure: a tuned pool of 8 connections lost pure writes to local Postgres, ~16–24K inserts/s against ~25.6K/s, and *wobbled* — worst-case latency spiking to 68ms while seven connections queued on one lock and retried through `busy_timeout`. A pool of 8 under write load is not 8 workers. It's 1 writer plus 7 connections fighting over it.
 
 The fix was the opposite of "more connections": exactly **one** writer. Handlers enqueue commands onto a bounded channel; a single thread owns the only write connection, reuses one prepared statement, and drains the queue FIFO. Reads keep using a pool — WAL readers never block behind the writer. Same workloads, run again:
 
@@ -42,7 +42,7 @@ The fix was the opposite of "more connections": exactly **one** writer. Handlers
 
 And on mixed read+write traffic, the hybrid (pool reads + one queued writer) reached ~97–108K req/s — ~3.5× Postgres on the same node. The full measurements, code, and honest boundary are in the [single-writer comeback guide](https://fondasi.dev/guides/en/sqlite-single-writer-comeback/).
 
-Here is the part I didn't appreciate until I built it the hard way: **Dulak already is the winning pattern, by construction.** Bun runs your server on one JavaScript thread, and `bun:sqlite` calls are synchronous. Every write in `db.ts` is a prepared statement executed inline, one at a time, in request order. There is no pool, so there is no lock fight. There is no queue to build because the event loop *is* the queue. Rust and Go needed a dedicated writer thread to rediscover what a single-threaded, in-process design gets for free.
+**Dulak already uses the winning pattern, by construction.** Bun runs your server on one JavaScript thread, and `bun:sqlite` calls are synchronous. Every write in `db.ts` is a prepared statement executed inline, one at a time, in request order. There is no pool, so there is no lock fight. There is no queue to build because the event loop *is* the queue. In a pooled model, a dedicated writer thread is needed to reproduce what this single-threaded, in-process design gets for free.
 
 Postgres, meanwhile, is also serialized where it matters — one WAL writer stream behind a network socket, a wire protocol, and a driver per query. On a single node you pay the round trip and the pooling overhead to arrive at the same serialization SQLite gives you in-process. That is why, *for Dulak's shape*, Postgres is not an upgrade: it reintroduces every cost (server, pool, credentials, round trips) to buy parallelism this workload cannot use.
 
@@ -69,7 +69,7 @@ SQLite backup is copying the database file — with the WAL caveat that you chec
 
 ## When Postgres still wins
 
-The single-writer comeback changed my mental model, including where its boundary is:
+The single-writer results redraw the boundary:
 
 - **Sustained writes above one disk's serial limit** (~50K/s on the benchmark box). One writer hits that ceiling cleanly; it cannot pass it.
 - **Multiple servers writing.** One writer per node × N nodes is multiple writers again — that is Postgres territory, full stop.
