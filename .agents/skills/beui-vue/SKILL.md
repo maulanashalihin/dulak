@@ -1,14 +1,18 @@
 ---
 name: beui-vue
-description: Build or edit any UI in this Dulak Vue 3 + Inertia + Tailwind v4 template with its native beUI design system (src/client/components/ui/). Use for pages, auth forms, layouts, cards, tables, menus, badges, alerts, and porting new be-ui (beui.dev) components to Vue, so generated apps keep one consistent beUI visual language (tokens, pill controls, cards) instead of inventing a parallel style.
+description: Build or edit any UI in this Dulak Vue 3 + Inertia + Tailwind v4 template with beUI tokens and the pilot beUI Vue primitives in src/client/components/ui/. Use for pages, auth forms, layouts, cards, tables, menus, badges, alerts, and porting a needed be-ui (beui.dev) component to Vue on the fly per use case (no completed Vue port catalog exists), so generated apps keep one consistent beUI visual language (tokens, pill controls, cards) instead of inventing a parallel style.
 ---
 
 # beUI Vue — Dulak's UI design system
 
-This template's UI is a **native Vue port of beUI** ([beui.dev](https://beui.dev)):
-beUI's verbatim theme tokens plus hand-ported Vue primitives in
-`src/client/components/ui/` (class maps copied followed verbatim from the React
-source, animation adapted to CSS). There is exactly one design system here.
+This template's UI follows beUI ([beui.dev](https://beui.dev)): beUI's
+verbatim theme tokens plus a small pilot set of hand-ported Vue primitives in
+`src/client/components/ui/` (class maps copied verbatim from the React
+source, animation adapted to CSS). There is **no completed Vue port
+catalog** — when a use case needs a beUI component that is not already in
+`ui/`, port that one component on the fly from beui.dev per §4 instead of
+inventing a lookalike, and don't bulk-port the catalog in advance. There is
+exactly one design system here.
 Everything visual — new pages, edits, generated features — must be composed
 from the tokens and components below. Never invent a parallel palette, spacing
 system, or one-off component CSS.
@@ -69,6 +73,10 @@ your password?") opt in explicitly:
 Merge helper: `cn(...inputs)` from `./utils` (clsx + tailwind-merge). Every
 component takes a `class` prop merged **last**, so consumer overrides win
 conflicts (`class="w-full"`, `rounded-full`, `h-9 w-9`).
+
+This inventory is the pilot set only. If a use case needs a component not
+listed here, port it from beui.dev on the fly (§4) — don't substitute a
+custom lookalike widget.
 
 ### Button / ButtonLink
 
@@ -293,6 +301,11 @@ just resize the browser at the end:
   on a `<span aria-disabled="true">`).
 
 ## 4. Porting a new be-ui component to Vue
+
+Port on demand: the trigger is a concrete use case needing a component that
+`ui/` doesn't have yet. Port only that component (plus its direct
+dependencies), verify it (§6), and stop — never bulk-port the upstream
+catalog speculatively.
 
 1. Read the upstream source first (repo `components/motion/<name>.tsx`, or
    `https://beui.dev/r/<slug>.md`). Copy its class maps **verbatim** into

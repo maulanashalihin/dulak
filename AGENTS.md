@@ -103,7 +103,8 @@ src/
    deleted — do not reintroduce them or hardcoded palette colors
    (emerald/green/red/amber scales). Ported beUI primitives live in
    `src/client/components/ui/` (`Button.vue`/`ButtonLink.vue` pilot, class
-   maps verbatim in `button.ts`); port new ones the same way — native Vue,
+   maps verbatim in `button.ts`); there is no completed Vue port catalog —
+   port new ones on demand per use case, the same way — native Vue,
    verbatim be-ui classes, no `motion/react`. Before creating or editing
    UI, follow the `beui-vue` skill. Forms use `useForm` + `<form>` from
    `@inertiajs/vue3` — see
