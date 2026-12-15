@@ -379,8 +379,7 @@ content-hashed by the same `Bun.build` pipeline as the JS.
 Adding **Tailwind v4** is a per-project decision — the boilerplate stays
 vanilla CSS by design. It is verified to work without PostCSS using only
 `@tailwindcss/cli` as a pre-build step; dark mode and existing CSS variables
-bridge cleanly. See the
-[Tailwind v4 setup guide](.agents/skills/tailwind-v4-setup/SKILL.md).
+bridge cleanly.
 
 ## Notes / decisions
 - **Bun 1.4+ required** — avatar upload uses `Bun.Image` (decode, resize,
@@ -411,7 +410,5 @@ bridge cleanly. See the
   concurrent writes wait instead of failing with SQLITE_BUSY.
 - Prefer Svelte, Vue, or Tailwind? `bun create dulak@latest my-app --template svelte-tailwind`
   (or `react-tailwind` / `vue-tailwind`). The server side is adapter-agnostic —
-  Inertia v3 works with React, Svelte, or Vue. The Svelte template follows a
-  verified migration guide (Bun.build plugin, SSR, API mapping) in the
-  [Svelte 5 migration guide](.agents/skills/svelte-5-migration/SKILL.md);
-  the Vue template uses the same architecture (`vue-plugin.ts`, `@inertiajs/vue3`).
+  Inertia v3 works with React, Svelte, or Vue (the Svelte and Vue templates
+  each ship their own Bun.build plugin).
