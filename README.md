@@ -361,6 +361,4 @@ which is imported before `styles.css` in `app.ts`.
   concurrent writes wait instead of failing with SQLITE_BUSY.
 - Prefer Svelte or Tailwind? `bun create dulak@latest my-app --template svelte-tailwind`
   (or `react-tailwind`). The server side is adapter-agnostic — Inertia v3
-  works with React, Svelte, or Vue. A verified Svelte 5 migration guide
-  (Bun.build plugin, SSR, API mapping) is in the
-  [Svelte 5 migration guide](.agents/skills/svelte-5-migration/SKILL.md).
+  works with React, Svelte, or Vue.

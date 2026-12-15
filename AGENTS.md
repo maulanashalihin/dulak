@@ -105,8 +105,7 @@ src/
    `src/client/components/ui/` (`Button.vue`/`ButtonLink.vue` pilot, class
    maps verbatim in `button.ts`); port new ones the same way — native Vue,
    verbatim be-ui classes, no `motion/react`. Before creating or editing
-   UI, read `.agents/skills/ui-design-principles/SKILL.md` and
-   `.agents/skills/ui-anti-patterns/SKILL.md`. Forms use `useForm` + `<form>` from
+   UI, follow the `beui-vue` skill. Forms use `useForm` + `<form>` from
    `@inertiajs/vue3` — see
    `.agents/skills/inertia-form-patterns/SKILL.md` for the
    decision rule and examples. Component inventory, usage snippets, and
