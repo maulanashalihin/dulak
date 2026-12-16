@@ -117,22 +117,56 @@ Steps:
    deployed and say how). APP_URL drives the OAuth redirect,
    email links, and the scheme the app sees behind the proxy.
 
-9. UFW on the server, in this order (never lock out SSH):
-   - `sudo ufw allow OpenSSH`
-   - Allow every range from https://www.cloudflare.com/ips-v4
-     and https://www.cloudflare.com/ips-v6 on the app port:
+9. UFW on the server — the app port must be reachable ONLY
+   from Cloudflare (security boundary: anyone who finds
+   SERVER_IP:DEPLOY_PORT must hit a closed port; only proxied
+   Cloudflare traffic gets in). In this order (never lock out
+   SSH, never leave the site down):
+   - `sudo ufw allow OpenSSH` — the only non-Cloudflare allow
+     besides loopback/outgoing.
+   - Fetch the current ranges with
+     `curl -fsSL https://www.cloudflare.com/ips-v4` and
+     `curl -fsSL https://www.cloudflare.com/ips-v6`. If either
+     fetch fails or is empty, STOP — do not tighten without
+     the authoritative list.
+   - Allow EVERY fetched range on DEPLOY_PORT only, TCP only:
      `sudo ufw allow from <range> to any port <DEPLOY_PORT> proto tcp`
-   - Only after those are in, remove any blanket
-     `sudo ufw delete allow <DEPLOY_PORT>/tcp` from the first
-     deploy (if present in `ufw status`), then enable/reload.
-   - Verify with a NEW SSH connection before closing your
-     session, and show `sudo ufw status`.
+     (never UDP, never ports 80/443, never from anywhere).
+     Confirm every range appears in `sudo ufw status`.
+   - Close the default hole explicitly:
+     `sudo ufw default deny incoming` and
+     `sudo ufw default allow outgoing`. (Deleting the blanket
+     rule below is not enough if the default input policy
+     happens to be ACCEPT.)
+   - Inspect `sudo ufw status numbered` and delete, from the
+     bottom up (numbers shift as you delete), every rule that
+     allows DEPLOY_PORT from Anywhere/anywhere (the v4 and v6
+     lines are separate entries) left over from the first
+     deploy. On a re-run, also delete DEPLOY_PORT allows
+     whose CIDR is no longer in the current Cloudflare lists.
+   - `sudo ufw --force enable` (or `sudo ufw reload` if UFW
+     was already active).
+   - Verify ALL of these; if any fails, report it — do not
+     claim the port is Cloudflare-only:
+     - a NEW SSH connection works;
+     - from this local machine,
+       `curl https://<DEPLOY_DOMAIN>/health` returns 200 (the
+       Cloudflare path still works after tightening — if it
+       does not, temporarily re-add the blanket allow, fix the
+       Cloudflare rules, and only finish once the domain
+       returns 200 with no blanket rule in place);
+     - from this local machine,
+       `curl --max-time 5 http://<SERVER_IP>:<DEPLOY_PORT>/health`
+       times out or fails (direct access is blocked; test
+       this locally, not via localhost on the server);
+     - `sudo ufw status verbose` shows default deny incoming,
+       the app port allowed only from the fetched Cloudflare
+       ranges, and OpenSSH as the only other port allow.
 
 10. Verify and report: app healthy on the server
     (http://localhost:<DEPLOY_PORT>/health), then
     `curl https://<DEPLOY_DOMAIN>/health` returns 200 (retry
-    a few times for DNS propagation). Note that after step 9,
-    direct http://<SERVER_IP>:<DEPLOY_PORT> from outside
-    Cloudflare is blocked by design. Tell me: domain saved to
+    a few times for DNS propagation). Tell me: domain saved to
     deploy.env, DNS record, SSL mode, origin rule, APP_URL
-    change if any, UFW status, and any issues.
+    change if any, the step 9 UFW audit (default policy,
+    DEPLOY_PORT sources, direct-access test), and any issues.
