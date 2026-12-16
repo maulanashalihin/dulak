@@ -7,7 +7,9 @@ Placeholders to replace:
 - `USER@SERVER_IP` → your SSH login (e.g. root@203.0.113.5)
 - `YOUR_USER/YOUR_REPO` → your GitHub repo (e.g. maulanashalihin/dulak)
 - `your-domain.com` → your domain (or "none" if no domain yet)
-- `/opt/dulak` → where to install on the server (or keep as-is)
+- `/opt/<repo-name>` → where to install on the server (default: the
+  repo name from the GitHub repo below, so multiple projects on one
+  VPS do not collide in /opt)
 - `APP_PORT` → pick a port (e.g. 4000, 8084, 9090)
 
 Security: the container starts as root only to fix the ./data bind-mount
@@ -19,7 +21,8 @@ Deploy my Dulak app on my VPS using Docker. Here are the details:
 - SSH: ssh USER@SERVER_IP
 - GitHub repo: https://github.com/YOUR_USER/YOUR_REPO.git
 - Domain: your-domain.com (or "none" if no domain yet)
-- Install path: /opt/dulak
+- Install path: /opt/<repo-name> (repo name from the GitHub repo
+  above; change only if that path is already taken on the server)
 - App port: APP_PORT
 
 Steps:
@@ -27,7 +30,10 @@ Steps:
 2. Install Docker and Docker Compose if not already installed.
 3. Check if the app port is already in use (ss -tlnp | grep APP_PORT).
    If it is, pick the next available port and use that instead.
-4. Clone the repo to the install path.
+4. Clone the repo to the install path. If that path already
+   exists and is not an empty dir or a checkout of this repo,
+   use the next free suffix (/opt/<repo-name>-2, -3, ...)
+   everywhere below instead.
 5. Copy .env.example to .env and change these three lines:
    - PORT=<the port you chose>
    - NODE_ENV=production
