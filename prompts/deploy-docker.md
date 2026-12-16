@@ -1,18 +1,18 @@
 # First deploy — Docker
-#
-# Edit the five placeholders below, then paste this entire file
-# to your AI agent (omp.sh, Claude Code, Cursor, etc.)
-#
-# Placeholders to replace:
-#   USER@SERVER_IP       → your SSH login (e.g. root@203.0.113.5)
-#   YOUR_USER/YOUR_REPO  → your GitHub repo (e.g. maulanashalihin/dulak)
-#   your-domain.com      → your domain (or "none" if no domain yet)
-#   /opt/dulak           → where to install on the server (or keep as-is)
-#   APP_PORT             → pick a port (e.g. 4000, 8084, 9090)
-#
-# Security: the container starts as root only to fix the ./data bind-mount
-# ownership, then drops to a non-root user (bun, UID 1000) before the app
-# starts. No manual permission setup needed — the entrypoint handles it.
+
+Edit the five placeholders below, then invoke it in your AI agent (omp.sh, Claude Code, Cursor, etc.) as `@prompts/deploy-docker.md`.
+
+Placeholders to replace:
+
+- `USER@SERVER_IP` → your SSH login (e.g. root@203.0.113.5)
+- `YOUR_USER/YOUR_REPO` → your GitHub repo (e.g. maulanashalihin/dulak)
+- `your-domain.com` → your domain (or "none" if no domain yet)
+- `/opt/dulak` → where to install on the server (or keep as-is)
+- `APP_PORT` → pick a port (e.g. 4000, 8084, 9090)
+
+Security: the container starts as root only to fix the ./data bind-mount
+ownership, then drops to a non-root user (bun, UID 1000) before the app
+starts. No manual permission setup needed — the entrypoint handles it.
 
 Deploy my Dulak app on my VPS using Docker. Here are the details:
 
@@ -49,9 +49,9 @@ Steps:
     ```
 11. Tell me the status, the port used, and any issues.
 
-# After the agent finishes, your app is live on the chosen port inside a
-# container. For HTTPS, use the same reverse proxy prompt as the
-# systemd path:
-#
-#   Now set up a reverse proxy for HTTPS. Use Caddy in front of
-#   the app port, with automatic TLS for your-domain.com.
+After the agent finishes, your app is live on the chosen port inside a
+container. For HTTPS, use the same reverse proxy prompt as the
+systemd path:
+
+> Now set up a reverse proxy for HTTPS. Use Caddy in front of
+> the app port, with automatic TLS for your-domain.com.
