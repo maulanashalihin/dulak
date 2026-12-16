@@ -1,8 +1,8 @@
 # Routine update — Docker (zero-surprise deploys)
-#
-# Paste this to your AI agent each time you push new code.
-# The first deploy created deploy.env in the project root (SSH address,
-# server path, service name, port).
+
+Invoke it in your AI agent as `@prompts/update-docker.md` each time you push new code.
+The first deploy created deploy.env in the project root (SSH address,
+server path, service name, port).
 
 Read deploy.env, then update the app:
 
