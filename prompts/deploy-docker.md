@@ -1,6 +1,6 @@
 # First deploy — Docker
 
-No placeholders to edit first: invoke it in your AI agent (omp.sh, Claude Code, Cursor, etc.) as `@prompts/deploy-docker.md`, optionally with values alongside (e.g. "ssh root@203.0.113.5, domain app.example.com"). Values given at invocation win; anything missing is resolved in step 0 — repo from the local git remote, install path/port derived, SSH and domain asked, never guessed.
+No placeholders to edit first: invoke it in your AI agent (omp.sh, Claude Code, Cursor, etc.) as `@prompts/deploy-docker.md`, optionally with values alongside (e.g. "ssh root@203.0.113.5, domain app.example.com"). Values given at invocation win; anything missing is resolved in step 0 — repo from the local git remote, install path derived, the app port found by scanning for a free one in step 2 (never asked, unless I explicitly request a specific port), SSH and domain asked, never guessed.
 
 Placeholders (only if you supply them yourself):
 
@@ -10,8 +10,10 @@ Placeholders (only if you supply them yourself):
 - `/opt/<repo-name>` → where to install on the server (default: the
   repo name from the GitHub repo below, so multiple projects on one
   VPS do not collide in /opt)
-- `APP_PORT` → pick a port (e.g. 4000, 8084, 9090; default 4000,
-  bumped in step 3 if busy)
+- `APP_PORT` → a specific port only when I explicitly request
+  one (used exactly as given if free; if busy, step 2 stops
+  and asks me for another). If omitted, step 2 scans upward
+  from 4000 for the first free port — never ask me.
 
 Security: the container starts as root only to fix the ./data bind-mount
 ownership, then drops to a non-root user (bun, UID 1000) before the app
@@ -26,7 +28,8 @@ Deploy my Dulak app on my VPS using Docker. Here are the details:
   if not given at invocation — never infer it)
 - Install path: /opt/<repo-name> (repo name from the GitHub repo
   above; change only if that path is already taken on the server)
-- App port: APP_PORT
+- App port: APP_PORT (only if I explicitly request a specific
+  port; otherwise step 2 finds a free one — never ask me)
 
 Steps:
 0. Collect missing inputs first (stop and wait for my
@@ -46,14 +49,24 @@ Steps:
      yet)" and wait. Never infer it from git, .env, or
      anywhere else. Normalize by stripping scheme/path/port;
      keep "none" as no domain.
-   - Install path defaults to /opt/<repo-name> and app port
-     to 4000 (step 3 bumps it if busy); do not ask about
-     either unless I want custom values.
+   - Install path defaults to /opt/<repo-name>; do not ask
+     about it unless I want a custom value. Do NOT ask about
+     the app port — step 2 finds a free one, unless I
+     explicitly requested a specific port.
 1. SSH into the server.
-2. Install Docker and Docker Compose if not already installed.
-3. Check if the app port (given, or 4000 by default) is already
-   in use (ss -tlnp | grep APP_PORT).
-   If it is, pick the next available port and use that instead.
+2. Settle the app port FIRST, before installing or cloning
+   anything — never assume a port is free:
+   - If I explicitly requested a specific port at invocation,
+     use exactly that port. Check it with `ss -tln` (no LISTEN
+     socket on it; `ss -tlnp | grep ":<port> "` must be
+     empty). If it is busy, STOP and tell me what occupies it
+     and ask me for another port — never silently substitute
+     a different one.
+   - If I did not request one, never ask me: start at 4000,
+     check with `ss -tln`, scan upward one by one until a
+     free port is found.
+   That settled port is the app port for every step below.
+3. Install Docker and Docker Compose if not already installed.
 4. Clone the repo to the install path. If that path already
    exists and is not an empty dir or a checkout of this repo,
    use the next free suffix (/opt/<repo-name>-2, -3, ...)
@@ -75,7 +88,7 @@ Steps:
     ```
     DEPLOY_SSH=<the USER@SERVER_IP from above>
     DEPLOY_PATH=<the install path from above>
-    DEPLOY_PORT=<the port you chose in step 3>
+    DEPLOY_PORT=<the settled port from step 2>
     ```
 11. Tell me the status, the port used, and any issues.
 
