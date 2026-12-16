@@ -5,28 +5,28 @@ description: Upload protocols in Dulak, multipart up to 100MB (Bun.Image to WebP
 
 # Upload protocols: multipart ≤100MB + Bun.Image, tus >100MB
 
-Dulak boilerplate punya dua protokol upload yang berbeda untuk dua use case berbeda.
+The Dulak boilerplate has two different upload protocols for two different use cases.
 
 ## 1. Regular upload (multipart/form-data) — file ≤ 100MB
 
-**Route:** `POST /profile/avatar` di `src/server/routes/profile.routes.ts`
+**Route:** `POST /profile/avatar` in `src/server/routes/profile.routes.ts`
 
 **Flow:**
 
-1. Client kirim `FormData` dengan field `avatar` (via `XMLHttpRequest` untuk progress bar)
-2. Server parse `c.req.formData()` → dapat `Blob` (bukan `File` — Hono return Blob)
+1. Client sends `FormData` with an `avatar` field (via `XMLHttpRequest` for a progress bar)
+2. Server parses `c.req.formData()` → gets a `Blob` (not a `File` — Hono returns Blob)
 3. Validate: type check (PNG/JPEG/GIF/WebP), 10MB cap
 4. Read `Blob.arrayBuffer()` → pass bytes ke `new Image(bytes, { maxPixels, autoOrient })`
 5. `Bun.Image` decode → `.resize(256, 256, { fit: "inside" })` → `.webp({ quality: 80 })` → `.bytes()`
-6. Store via `writeBytes(id, out)` + `insertUpload.run(...)` dengan metadata `filetype: "image/webp"`
+6. Store via `writeBytes(id, out)` + `insertUpload.run(...)` with metadata `filetype: "image/webp"`
 7. `updateUserAvatar.run(/uploads/${id}, user.id)`
 8. Served from `GET /uploads/<id>` as `image/webp`
 
 **Key gotchas:**
 
-- `import { Image } from "bun"` — bukan global `Bun.Image` (undefined di server context)
-- `file instanceof Blob` — bukan `instanceof File` (Hono return Blob)
-- Avatar selalu raster WebP — SVG ditolak di type check (stored-XSS guard)
+- `import { Image } from "bun"` — not the global `Bun.Image` (undefined in server context)
+- `file instanceof Blob` — not `instanceof File` (Hono returns Blob)
+- Avatars are always raster WebP — SVG is rejected at the type check (stored-XSS guard)
 
 ## 2. tus protocol v1 — file > 100MB
 
@@ -51,19 +51,19 @@ Dulak boilerplate punya dua protokol upload yang berbeda untuk dua use case berb
 
 ## How to replicate: multipart image upload in a new route
 
-Untuk menambah image upload di route baru (e.g. product image, cover photo):
+To add an image upload in a new route (e.g. product image, cover photo):
 
 ### Server (route file)
 
 ```ts
-import { Image } from "bun"; // WAJIB import, bukan global Bun.Image
+import { Image } from "bun"; // REQUIRED import, not the global Bun.Image
 import { generateUploadId } from "../tus-protocol";
 import { uploadPath, writeBytes } from "../tus-storage";
 import { insertUpload } from "../db";
 
-// Di dalam route handler:
+// Inside the route handler:
 const form = await c.req.formData();
-const file = form.get("fieldName"); // field name sesuai kebutuhan
+const file = form.get("fieldName"); // field name matching your route
 if (!(file instanceof Blob)) return new Response("No file", { status: 422 });
 
 // 1. Validate type + size
@@ -111,25 +111,25 @@ insertUpload.run(id, out.byteLength, JSON.stringify({ filetype: "image/webp" }),
 
 ### Checklist
 
-- [ ] `import { Image } from "bun"` (bukan `Bun.Image` global)
-- [ ] `file instanceof Blob` (bukan `File` — Hono return Blob)
-- [ ] Validate type sebelum decode (SVG guard)
-- [ ] Validate size sebelum decode (10MB cap)
-- [ ] `await file.arrayBuffer()` sebelum pass ke `new Image()`
-- [ ] `writeBytes` + `insertUpload` untuk store
-- [ ] Serve dari `/uploads/<id>` (sudah ada `GET /uploads/:id`)
+- [ ] `import { Image } from "bun"` (not the global `Bun.Image`)
+- [ ] `file instanceof Blob` (not `File` — Hono returns Blob)
+- [ ] Validate type before decode (SVG guard)
+- [ ] Validate size before decode (10MB cap)
+- [ ] `await file.arrayBuffer()` before passing to `new Image()`
+- [ ] `writeBytes` + `insertUpload` to store
+- [ ] Serve from `/uploads/<id>` (`GET /uploads/:id` already exists)
 
 ## How to replicate: tus upload for large files
 
-tus protocol sudah self-contained di `tus-protocol.ts` + `tus-storage.ts` + `uploads.routes.ts`. Untuk project baru:
+The tus protocol is already self-contained in `tus-protocol.ts` + `tus-storage.ts` + `uploads.routes.ts`. For a new project:
 
-1. Copy ketiga file tersebut
-2. Copy `uploads` table migration
-3. Copy `insertUpload`, `findUpload`, `advanceOffset`, `deleteUpload`, `listExpired` dari `db.ts`
-4. Mount `uploadsRoutes()` di `app.ts`
-5. Set `UPLOAD_DIR`, `TUS_MAX_SIZE`, `TUS_EXPIRATION_SECONDS` di env
+1. Copy those three files
+2. Copy the `uploads` table migration
+3. Copy `insertUpload`, `findUpload`, `advanceOffset`, `deleteUpload`, `listExpired` from `db.ts`
+4. Mount `uploadsRoutes()` in `app.ts`
+5. Set `UPLOAD_DIR`, `TUS_MAX_SIZE`, `TUS_EXPIRATION_SECONDS` in env
 
-Tidak perlu modifikasi — tus handler framework-agnostic (Request/Response only).
+No modification needed — the tus handler is framework-agnostic (Request/Response only).
 
 ## Related
 
