@@ -5,34 +5,34 @@ description: Hono sub-app middleware scope gotcha where app.route mount runs sub
 
 # Hono sub-app middleware scope (app.route("/", subApp))
 
-`app.route("/", subApp)` menjalankan `app.use()` middleware dari sub-app untuk
-**SEMUA path** di bawah mount point — bukan hanya route yang terdaftar di
-sub-app itu. Kalau sub-app tidak punya route yang match, request tetap
-diteruskan ke app berikutnya, tapi middleware-nya sudah sempat jalan.
+`app.route("/", subApp)` runs the sub-app's `app.use()` middleware for
+**ALL paths** under the mount point — not only routes registered in
+that sub-app. If the sub-app has no matching route, the request still
+forwards to the next app, but its middleware has already run.
 
-## Bug yang ditimbulkan (verified 2026-08-10)
+## Bug it caused (verified 2026-08-10)
 
-Rate limiter "auth" yang dipasang di `auth.routes.ts` (sub-app di-mount di
-"/") ikut menghitung **semua request** — `/`, `/dashboard`, `/profile`, dll —
-dengan bucket dan max yang sama (30/60s). Efek: user yang browsing 30 halaman
-dalam semenit kena 429 di seluruh situs.
+The "auth" rate limiter installed in `auth.routes.ts` (sub-app mounted
+at "/") counted **every request** — `/`, `/dashboard`, `/profile`, etc. —
+with the same bucket and max (30/60s). Effect: a user browsing 30 pages
+in a minute gets 429 across the entire site.
 
-Test: 60× GET / → 30× 302 + 30× 429 (padahal harusnya semua 302).
+Test: 60× GET / → 30× 302 + 30× 429 (when all of them should be 302).
 
 ## Fix
 
-Tambah filter path di limiter (opsi `paths?: string[]`):
+Add a path filter to the limiter (`paths?: string[]` option):
 
 ```ts
 app.use(rateLimit({
   max: config.rateLimit.authMax,
   windowSeconds: config.rateLimit.authWindow,
-  scope: "auth",          // kilat (KV) — dulak tanpa scope
+  scope: "auth",          // kilat (KV) — dulak has no scope
   paths: ["/login", "/register", "/forgot-password", "/reset-password", "/logout"],
 }));
 ```
 
-Di middleware, cek pathname dulu:
+In the middleware, check the pathname first:
 ```ts
 if (opts.paths) {
   const pathname = new URL(c.req.url).pathname;
@@ -40,11 +40,11 @@ if (opts.paths) {
 }
 ```
 
-## Pengecekan cepat
+## Quick check
 
-- 60× GET / → semua 200/302 (bukan 429)
-- 40× POST /login → 30× 4xx biasa + 10× 429 (brute-force tetap keblokir)
+- 60× GET / → all 200/302 (not 429)
+- 40× POST /login → 30× regular 4xx + 10× 429 (brute force still blocked)
 
 ## Links
-- `rate-limit.ts` (dulak & kilat) — implementasi + komentar
-- `analyses/security-audit-2026-08-10.md` — konteks audit
+- `rate-limit.ts` (dulak & kilat) — implementation + comments
+- `analyses/security-audit-2026-08-10.md` — audit context
