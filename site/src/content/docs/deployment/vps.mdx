@@ -95,6 +95,36 @@ sudo systemctl enable --now dulak
 curl http://127.0.0.1:4000/health       # → {"status":"ok","uptime":...}
 ```
 
+### Firewall on the server — do not skip
+
+The app port must not stay reachable from anywhere. Lock the
+server down as part of the deploy (substitute your actual app port
+for `4000` below):
+
+```bash
+sudo ufw allow OpenSSH
+for r in $(curl -fsSL https://www.cloudflare.com/ips-v4; curl -fsSL https://www.cloudflare.com/ips-v6); do
+  sudo ufw allow from "$r" to any port 4000 proto tcp
+done
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw --force enable
+```
+
+That is the Cloudflare route: the app port is reachable only from
+Cloudflare ranges (IPv4 + IPv6), SSH stays open. If either fetch
+above fails or returns empty, stop — do not tighten without the
+authoritative list. Afterwards delete any blanket
+`allow 4000/tcp` from Anywhere (`sudo ufw status numbered`, delete
+bottom-up) and verify all three: a **new SSH connection** works,
+`https://your-domain.com/health` returns 200, and direct
+`http://SERVER_IP:4000/health` times out. Full commands, the
+weekly range refresh, and the verification checklist live in
+[Reverse proxy → Firewall](/deployment/reverse-proxy/#firewall) —
+`prompts/setup-cloudflare.md` step 9 automates exactly this audit.
+With a same-server Caddy/Nginx instead: bind `HOST=127.0.0.1` and
+allow only 80/443 publicly.
+
 Dulak does not terminate TLS — that is the proxy's job. Set up
 Cloudflare, Caddy, or Nginx in front of `127.0.0.1:4000`:
 → **[Reverse proxy guide](/deployment/reverse-proxy/)**
