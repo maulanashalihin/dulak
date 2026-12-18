@@ -26,7 +26,7 @@ export default defineConfig({
 			],
 			title: "Dulak",
 			description:
-				"Deliberately boring full-stack boilerplate: Hono + bun:sqlite + Inertia v3 on Bun, with React/Svelte/Vue templates (vanilla CSS or Tailwind).",
+				"Deliberately boring full-stack boilerplate: Hono + bun:sqlite + Inertia v3 on Bun, with React/Svelte/Vue templates (Tailwind CSS v4 + beUI).",
 			favicon: "/favicon.svg",
 			logo: {
 				src: "./src/assets/logo.svg",
@@ -51,6 +51,7 @@ export default defineConfig({
 					items: [
 						{ label: "Introduction", slug: "getting-started/introduction" },
 						{ label: "Installation", slug: "getting-started/installation" },
+						{ label: "Design system (beUI)", slug: "getting-started/design-system" },
 						{ label: "Building with AI agents", slug: "getting-started/ai-agents" },
 					],
 				},
@@ -90,11 +91,13 @@ export default defineConfig({
 					label: "Deployment",
 				items: [
 					{ label: "Overview", slug: "deployment" },
+					{ label: "Cloudflare Workers (no VPS)", slug: "deployment/cloudflare-workers" },
 					{ label: "Deploy with an AI agent", slug: "deployment/ai-agent" },
 					{ label: "Configuration", slug: "deployment/configuration" },
 					{ label: "Docker", slug: "deployment/docker" },
 					{ label: "Linux VPS (no Docker)", slug: "deployment/vps" },
 					{ label: "Reverse proxy", slug: "deployment/reverse-proxy" },
+					{ label: "Cloudflare cache", slug: "deployment/cloudflare-cache" },
 				],
 				},
 				{

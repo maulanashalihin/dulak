@@ -1,163 +1,498 @@
-/* Dulak landing page — global styles (custom page, outside Starlight). */
+/* Dulak landing page — global styles (custom page, outside Starlight).
+   BeUI redesign (same language as fondasi.dev): monochrome neutral
+   chrome on beUI dark tokens, Plus Jakarta Sans headings, pill
+   controls. Emerald is the primary color but reserved for important
+   parts only — CTAs, active tabs, winner, focus — never decoration. */
+
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/jetbrains-mono";
 
 :root {
-	color-scheme: dark;
+  color-scheme: dark;
+  /* beUI dark: #151515 page, #1c1c1c card, hairline borders. */
+  --dl-bg: #151515;
+  --dl-bg-soft: #1c1c1c;
+  --dl-card: #1c1c1c;
+  --dl-line: rgb(255 255 255 / 0.08);
+  --dl-line-soft: rgb(255 255 255 / 0.05);
+  --dl-ink: oklch(96% 0 0);
+  --dl-muted: oklch(62% 0 0);
+  --dl-faint: oklch(50% 0 0);
+  /* Emerald: primary color, important parts only. */
+  --dl-accent: #34d399; /* accent text on dark */
+  --dl-accent-deep: #10b981; /* accent fill on dark */
+  --dl-accent-fg: #052e16; /* text on accent fill */
+  --dl-accent-dim: rgba(52, 211, 153, 0.12);
+  --dl-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --dl-display: "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --dl-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  /* beUI easing tokens (lib/ease.ts). */
+  --dl-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dl-ease-layout: cubic-bezier(0.3, 1, 0.3, 1);
+  --dl-ring: var(--dl-accent-deep);
+  --dl-chip-bg: #101010;
+}
+
+/* Light theme (beUI light tokens). Code/terminal surfaces stay dark in
+   both modes — they depict a device, like beUI's own exceptions. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --dl-bg: oklch(99% 0 0);
+  --dl-bg-soft: oklch(97% 0 0);
+  --dl-card: oklch(97% 0 0);
+  --dl-line: oklch(15% 0 0 / 0.08);
+  --dl-line-soft: oklch(15% 0 0 / 0.06);
+  --dl-ink: oklch(15% 0 0);
+  --dl-muted: oklch(50% 0 0);
+  --dl-faint: oklch(58% 0 0);
+  --dl-accent: #047857;
+  --dl-accent-deep: #059669;
+  --dl-accent-fg: #ffffff;
+  --dl-accent-dim: rgba(5, 150, 105, 0.1);
+  --dl-chip-bg: oklch(95% 0 0);
 }
 
 * {
-	box-sizing: border-box;
+  box-sizing: border-box;
 }
 
-html,
-body {
-	margin: 0;
-	padding: 0;
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-	background: #0d1117;
-	color: #e5e7eb;
-	font-family:
-		ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
-		Arial, sans-serif;
-	line-height: 1.5;
-	-webkit-font-smoothing: antialiased;
+  margin: 0;
+  background: var(--dl-bg);
+  color: var(--dl-ink);
+  font-family: var(--dl-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* beUI headings: Plus Jakarta Sans, tight tracking, wide word spacing. */
+h1,
+h2,
+h3 {
+  font-family: var(--dl-display);
+  word-spacing: 0.08em;
 }
 
 a {
-	color: inherit;
+  color: inherit;
 }
 
-/* --- Nav --- */
+/* Focus is a signal, so it gets the accent ring. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--dl-ring);
+  outline-offset: 2px;
+}
 
+::selection {
+  background: color-mix(in srgb, var(--dl-accent-deep) 32%, transparent);
+  color: var(--dl-ink);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--dl-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--dl-ink) 22%, transparent);
+  border-radius: 8px;
+  border: 2px solid var(--dl-bg);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--dl-ink) 38%, transparent);
+}
+
+/* --- Reveal on scroll (activated by the observer in index.astro).
+   Elements start hidden only when html has .js-rv (set pre-paint in
+   index.astro), so no-JS visitors still see everything. Rise is 12px
+   with beUI EASE_OUT, via the standalone `translate` property. --- */
+.js-rv .rv {
+  opacity: 0;
+  translate: 0 12px;
+  transition:
+    opacity 0.7s var(--dl-ease-out),
+    translate 0.7s var(--dl-ease-out);
+}
+.js-rv .rv.in {
+  opacity: 1;
+  translate: none;
+}
+.rv-d1 { transition-delay: 0.08s; }
+.rv-d2 { transition-delay: 0.16s; }
+.rv-d3 { transition-delay: 0.24s; }
+
+/* --- Nav --- */
 .dl-nav {
-	position: sticky;
-	top: 0;
-	z-index: 50;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 0.8rem 1.5rem;
-	background: #0d1117;
-	border-bottom: 1px solid rgba(31, 41, 55, 0.6);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--dl-bg) 82%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.3s ease;
+}
+.dl-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0.9rem 1.5rem;
+}
+.dl-nav.scrolled {
+  border-bottom-color: var(--dl-line-soft);
 }
 
 .dl-nav-brand {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
-	font-weight: 700;
-	text-decoration: none;
-	font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
 }
 
 .dl-nav-links {
-	display: flex;
-	gap: 1.2rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+/* SharedLayoutBg port: one neutral pill gliding between nav links
+   (positioned by the script in index.astro). */
+.dl-nav-pill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--dl-card);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform 0.38s var(--dl-ease-layout),
+    width 0.38s var(--dl-ease-layout),
+    opacity 0.18s ease;
+  z-index: 0;
 }
 
 .dl-nav-links a {
-	color: #9aa4b2;
-	text-decoration: none;
-	font-size: 0.92rem;
-	font-weight: 500;
+  position: relative;
+  z-index: 1;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--dl-muted);
+  text-decoration: none;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  transition: color 0.2s ease, transform 0.12s var(--dl-ease-out), background-color 0.15s ease;
 }
 
 .dl-nav-links a:hover {
-	color: #e5e7eb;
+  color: var(--dl-ink);
 }
 
-/* --- Sections --- */
-
-.dl-section-title {
-	font-size: 1.7rem;
-	letter-spacing: -0.02em;
-	text-align: center;
-	margin: 0;
+.dl-nav-links a:active {
+  transform: scale(0.97);
 }
 
-.dl-section-sub {
-	text-align: center;
-	color: #8b95a5;
-	margin: 0.4rem 0 0;
+/* GitHub is the primary action in this nav — the one green fill. */
+.dl-nav-links a:last-child {
+  color: var(--dl-accent-fg);
+  background: var(--dl-accent-deep);
+  font-weight: 500;
+  padding: 0.45rem 1rem;
+}
+.dl-nav-links a:last-child:hover {
+  color: var(--dl-accent-fg);
+  background: color-mix(in srgb, var(--dl-accent-deep) 88%, black);
 }
 
-
-.dl-footer {
-	border-top: 1px solid #1f2937;
-	padding: 2.5rem 1.5rem 1.5rem;
-	color: #64748b;
-	font-size: 0.85rem;
+.dl-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 0.5rem;
 }
 
-.dl-footer-grid {
-	display: grid;
-	grid-template-columns: 2fr 1fr 1fr;
-	gap: 2.5rem;
-	max-width: 760px;
-	margin: 0 auto 2rem;
+/* Theme toggle (ported from fondasi.dev): circular button, moon/sun
+   morph, and the View Transition reveal below. */
+.dl-theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--dl-line);
+  background: var(--dl-card);
+  color: var(--dl-muted);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.12s var(--dl-ease-out);
+}
+.dl-theme-toggle:hover {
+  border-color: color-mix(in srgb, var(--dl-ink) 20%, transparent);
+  color: var(--dl-ink);
+}
+.dl-theme-toggle:active {
+  transform: scale(0.97);
+}
+.dl-theme-toggle svg {
+  display: block;
+  grid-area: 1 / 1;
+}
+.dl-theme-toggle svg:last-child {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+.dl-theme-toggle svg:first-child {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+:root:not([data-theme="light"]) .dl-theme-toggle svg:last-child {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+:root:not([data-theme="light"]) .dl-theme-toggle svg:first-child {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+
+/* Circular reveal (fondasi port): the toggle script sets --beui-vt-x/y/r
+   to the click point + farthest-corner radius and flips data-theme
+   inside startViewTransition. 700ms easeOutQuint. */
+@media (prefers-reduced-motion: no-preference) {
+  .dl-theme-toggle svg {
+    transition:
+      transform 600ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 300ms ease;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root) {
+    z-index: 1;
+  }
+  ::view-transition-new(root) {
+    z-index: 2147483646;
+    animation: beui-theme-reveal 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes beui-theme-reveal {
+  from {
+    clip-path: circle(0px at var(--beui-vt-x, 100%) var(--beui-vt-y, 0px));
+  }
+  to {
+    clip-path: circle(var(--beui-vt-r, 150vmax) at var(--beui-vt-x, 100%) var(--beui-vt-y, 0px));
+  }
+}
+
+/* Burger button: hidden on desktop, morphs to an X when open. */
+.dl-menu-toggle {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--dl-line);
+  background: var(--dl-card);
+  color: var(--dl-muted);
+  cursor: pointer;
+}
+.dl-menu-toggle span {
+  display: block;
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+.dl-nav.nav-open .dl-menu-toggle span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+.dl-nav.nav-open .dl-menu-toggle span:nth-child(2) {
+  opacity: 0;
+}
+.dl-nav.nav-open .dl-menu-toggle span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
 }
 
 @media (max-width: 640px) {
-	.dl-footer-grid {
-		grid-template-columns: 1fr;
-		gap: 1.5rem;
-	}
+  .dl-menu-toggle {
+    display: inline-flex;
+  }
+  .dl-nav-pill {
+    display: none;
+  }
+  /* Nav links become a dropdown panel under the sticky header. */
+  .dl-nav-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0.5rem 1.5rem 1rem;
+    background: var(--dl-card);
+    border-bottom: 1px solid var(--dl-line);
+    box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.16);
+  }
+  .dl-nav.nav-open .dl-nav-links {
+    display: flex;
+  }
+  .dl-nav-links a {
+    padding: 0.8rem 0.85rem;
+    font-size: 1rem;
+    border-top: 1px solid var(--dl-line-soft);
+    border-radius: 12px;
+  }
+  .dl-nav-links a:first-of-type {
+    border-top: none;
+  }
+  .dl-nav-links a:last-child {
+    margin-top: 0.5rem;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* --- Sections --- */
+/* beUI section title: 20px/500 at rest; landing headings keep a larger
+   display size because these are marketing sections, not app panels. */
+.dl-section-title {
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-align: center;
+  margin: 0;
+}
+
+.dl-section-sub {
+  text-align: center;
+  color: var(--dl-muted);
+  margin: 0.7rem auto 2.4rem;
+  max-width: 620px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* One emphasized phrase per heading: solid accent, no gradient. */
+.dl-accent {
+  color: var(--dl-accent);
+}
+
+/* --- Footer --- */
+.dl-footer {
+  border-top: 1px solid var(--dl-line-soft);
+  background: var(--dl-bg);
+  padding: 3.5rem 1.5rem 2rem;
+  margin-top: 2rem;
+}
+
+.dl-footer-grid {
+  max-width: 960px;
+  margin: 0 auto 2.5rem;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 2rem;
+}
+
+@media (max-width: 640px) {
+  .dl-footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dl-footer-brand {
+    grid-column: 1 / -1;
+  }
 }
 
 .dl-footer-brand p {
-	margin: 0.6rem 0 0;
-	line-height: 1.5;
-	max-width: 22rem;
+  color: var(--dl-muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  max-width: 300px;
 }
 
 .dl-footer-logo {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
-	font-weight: 700;
-	font-size: 1rem;
-	color: #e5e7eb;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  margin-bottom: 0.8rem;
 }
 
 .dl-footer-col {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
 }
 
 .dl-footer-col h4 {
-	margin: 0 0 0.3rem;
-	font-size: 0.8rem;
-	font-weight: 600;
-	color: #e5e7eb;
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
+  margin: 0 0 0.4rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dl-faint);
+  font-weight: 600;
 }
 
 .dl-footer-col a {
-	color: #9aa4b2;
-	text-decoration: none;
-	transition: color 0.15s ease;
+  color: var(--dl-muted);
+  text-decoration: none;
+  font-size: 0.88rem;
+  width: fit-content;
 }
 
 .dl-footer-col a:hover {
-	color: #e5e7eb;
+  color: var(--dl-ink);
 }
 
 .dl-footer-bottom {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	flex-wrap: wrap;
-	max-width: 760px;
-	margin: 0 auto;
-	padding-top: 1.5rem;
-	border-top: 1px solid #1f2937;
+  max-width: 960px;
+  margin: 0 auto;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--dl-line-soft);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  color: var(--dl-faint);
+  font-size: 0.82rem;
+  font-family: var(--dl-mono);
 }
 
 .dl-footer-bottom em {
-	color: #34d399;
-	font-style: normal;
+  color: var(--dl-accent);
+  font-style: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js-rv .rv {
+    opacity: 1;
+    translate: none;
+    transition: opacity 0.2s ease;
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }

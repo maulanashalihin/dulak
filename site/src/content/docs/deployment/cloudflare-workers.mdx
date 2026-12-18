@@ -1,0 +1,57 @@
+---
+title: Cloudflare Workers (no VPS)
+description: No server to rent — Dulak CF runs the same app on Cloudflare Workers with D1 and R2.
+---
+
+Don't want to rent and maintain a VPS? Use the Cloudflare Workers
+edition of Dulak:
+
+**[maulanashalihin/dulak-cf](https://github.com/maulanashalihin/dulak-cf)** —
+same Hono + Inertia v3 stack, adapted for serverless: **Cloudflare
+Workers + D1 (database) + R2 (uploads) + Images (avatar resize)**.
+You develop locally on Bun, then deploy with wrangler — no server,
+no systemd, no reverse proxy to configure.
+
+```bash
+git clone https://github.com/maulanashalihin/dulak-cf my-app
+cd my-app
+bun install
+bun run dev          # http://localhost:4000 (local, file persistence)
+bun run deploy       # build + wrangler deploy → your.workers.dev
+```
+
+First deploys run through an AI agent: paste
+[`prompts/deploy-worker.txt`](https://github.com/maulanashalihin/dulak-cf/blob/main/prompts/deploy-worker.txt)
+and the agent handles login check, D1 provisioning, secrets,
+migrations, deploy, and verify end to end.
+
+## Dulak vs. Dulak CF — which one?
+
+| | Dulak (this repo) | Dulak CF |
+|---|---|---|
+| **Runs on** | Your VPS (Bun process) | Cloudflare Workers (serverless) |
+| **Database** | `bun:sqlite` file you own | D1 (SQLite at the edge) |
+| **Uploads** | Disk (`UPLOAD_DIR`) / tus | R2 + Cloudflare Images |
+| **Passwords** | argon2id | PBKDF2-SHA256 via WebCrypto (no argon2id on Workers) |
+| **SSR** | In-process, on by default | Off in production (`SSR=false` — per-request SSR exceeds edge CPU limits) |
+| **Deploy** | Docker / systemd + reverse proxy | `bun run deploy` (wrangler) |
+| **Best for** | Full control, one cheap VPS, SQLite file you can copy | Zero server ops, no VPS bill, edge scale |
+
+## Notes
+
+- This repo ships **React 19 + Tailwind CSS v4** only. Svelte and Vue
+  frontends live as template branches in
+  [maulanashalihin/dulak](https://github.com/maulanashalihin/dulak) and
+  can be swapped in per the `swap-client-stack` skill — the server side
+  is the same framework-agnostic Inertia v3 adapter either way.
+- Uploads are **disabled by default** (`UPLOADS_ENABLED=false`, no
+  R2 bound) so a fresh account deploys with zero product opt-ins —
+  enable later via the `r2-uploads` skill.
+- Production Workers read config from `wrangler.jsonc` `[vars]` +
+  `wrangler secret`, not `.env` (local `.env` covers Bun dev/tests).
+
+Live demo:
+[dulak-cf.bisnis-maulanashalihin.workers.dev](https://dulak-cf.bisnis-maulanashalihin.workers.dev/login) —
+self-register any email/password to try it.
+
+→ **Full guide lives in the [dulak-cf README](https://github.com/maulanashalihin/dulak-cf).**
