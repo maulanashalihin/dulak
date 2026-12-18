@@ -38,8 +38,46 @@ the app from a clone on the server) or **AOT** (a `bun compile`
 binary built locally and shipped like fondasi, no Bun on the
 server — building it needs Bun 1.5.0+, the prompt uses the
 `oven/bun:1.5` container). Not sure? Pick JIT, and let the prompt
-drive the systemd deploy end-to-end.
+drive the systemd deploy end-to-end. Details:
+
 </aside>
+
+### JIT or AOT — what's the difference?
+
+Both modes run the exact same app under systemd on the same VPS.
+The difference is **when the code is compiled** — and therefore
+what has to live on the server.
+
+- **JIT (Just-In-Time)** — the default. Bun is installed on the
+  server and runs the TypeScript source directly from a git clone.
+  Bun compiles hot code paths to machine code *at runtime, after
+  the process starts*, so the first seconds pay a warm-up cost;
+  once warmed, peak throughput is the best of the two. The server
+  needs Bun, the source tree, and `node_modules`. Updates happen
+  on the server: pull, rebuild assets, restart.
+
+- **AOT (Ahead-Of-Time)** — `bun compile` (needs Bun 1.5.0+ to
+  build) compiles the app to native machine code *at build time*,
+  into a single binary that includes the Bun runtime. The build
+  happens locally or in CI — in a Linux container matching the
+  server's architecture, since `bun compile` only builds for the
+  host platform — and the binary is then shipped to the server,
+  fondasi-style. The server needs **no Bun and no source clone**
+  at runtime. There is no parse/JIT warm-up, so cold starts are
+  faster and memory use is lower (measured on Dulak: ~3× faster
+  cold start, ~2.4× less idle RAM, warm throughput roughly equal
+  — within ~10%). Updates are a binary swap: build locally, ship,
+  keep the previous binary for rollback.
+
+One caveat that applies today: `bun compile` embeds code only, so
+`migrations/` and `dist/` are still synced alongside the AOT
+binary until they are embedded in code — the prompt handles that
+sync for you.
+
+**Rule of thumb:** pick **JIT** unless you have a reason not to —
+it is the simpler, default path. Pick **AOT** if you want
+fondasi-style binary deploys: no Bun runtime on the server, fast
+cold starts, and a single immutable artifact per release.
 
 ### Steps
 
