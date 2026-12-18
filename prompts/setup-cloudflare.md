@@ -37,8 +37,10 @@ Steps:
 3. Make sure the Cloudflare CLI is installed and logged in on
    this local machine (not on the server):
    - Check `command -v cf` and `cf --version`. If cf is missing,
-     install it with `npm install --global cf@latest`, then
-     re-check the version.
+     install it globally per the official docs
+     (https://developers.cloudflare.com/cf/):
+     `npm install --global cf` (alternatives: `pnpm add --global cf`
+     or `yarn global add cf`), then re-check the version.
    - Check login with `cf auth whoami`. Continue only if it
      reports authenticated: true.
    - If not logged in, run `cf auth login` and hand the
