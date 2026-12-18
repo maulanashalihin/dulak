@@ -184,7 +184,9 @@ Dulak is honest about its limits. It is the wrong choice when:
 - You need **Postgres / MySQL from day one** — the database layer is
   `bun:sqlite` (swap it out, but that is your migration to own).
 - You need **edge rendering** across global regions — Dulak runs in one
-  Bun process.
+  Bun process. If that's you, look at the serverless edition
+  **[dulak-cf](https://github.com/maulanashalihin/dulak-cf)** (Cloudflare
+  Workers + D1 + R2, `bun run deploy`, no VPS) instead of the VPS path.
 - You want a **framework that abstracts the server away** — Dulak exposes
   it: you write Hono routes and raw SQL, and that is the point.
 
