@@ -187,33 +187,64 @@ sudo certbot --nginx -d your-domain.com
 
 ### Cloudflare route (origin rule)
 
-Only Cloudflare IPs may reach the app port — this prevents anyone from
-bypassing the edge and hitting your origin directly. The command below
-fetches the current IP list **once** from Cloudflare's API and creates
-persistent UFW rules. It does not run per-request; the rules survive
-reboots. But Cloudflare's ranges do change, so set up a weekly refresh
-(see below).
+Only Cloudflare IPs may reach the app port — anyone who finds
+`SERVER_IP:<app-port>` must hit a closed port; only proxied
+Cloudflare traffic gets in. Fetch the current ranges (both lists
+below) and create persistent UFW rules; they survive reboots, but
+Cloudflare's ranges do change, so set up a weekly refresh (see
+below). If either fetch fails or is empty, **stop** — do not
+tighten without the authoritative list. Examples use port 4000;
+substitute your app port (`DEPLOY_PORT` in `deploy.env` for
+prompt deploys).
 
-**One-time setup:**
+**One-time setup** (same order `prompts/setup-cloudflare.md`
+step 9 uses — never lock out SSH, never leave the site down):
 
 ```bash
 sudo ufw allow OpenSSH
-# Fetch live Cloudflare IP ranges (IPv4) and create UFW rules
-curl -s https://api.cloudflare.com/client/v4/ips | jq -r '.result.ipv4_cidrs[]' | \
-  xargs -I{} sudo ufw allow from {} to any port 4000
-sudo ufw enable
+for r in $(curl -fsSL https://www.cloudflare.com/ips-v4; curl -fsSL https://www.cloudflare.com/ips-v6); do
+  sudo ufw allow from "$r" to any port 4000 proto tcp
+done
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw --force enable   # or `sudo ufw reload` if UFW was already active
 ```
+
+Then inspect `sudo ufw status numbered` and delete, from the
+bottom up (numbers shift as you delete), every rule allowing the
+app port from Anywhere/anywhere (IPv4 and IPv6 lines are separate
+entries) — e.g. a blanket `sudo ufw allow 4000/tcp` left over from
+first deploy. On a re-run, also delete app-port allows whose CIDR
+is no longer in the current Cloudflare lists.
+
+Verify **all** of these before calling it done:
+
+- a **new SSH connection** works;
+- `curl https://your-domain.com/health` returns 200 (the
+  Cloudflare path still works after tightening — if it does not,
+  temporarily re-add the blanket allow, fix the Cloudflare rules,
+  and only finish once the domain returns 200 with no blanket
+  rule in place);
+- `curl --max-time 5 http://SERVER_IP:4000/health` from
+  off-server times out or fails (direct access is blocked — test
+  this from your own machine, not via localhost on the server);
+- `sudo ufw status verbose` shows default deny incoming, the app
+  port allowed only from the fetched Cloudflare ranges, and
+  OpenSSH as the only other port allow.
 
 **Weekly refresh** — Cloudflare adds new IP ranges occasionally. Create
 `/etc/cron.weekly/refresh-cloudflare-ufw`:
 
 ```bash
 #!/bin/bash
-# Remove old Cloudflare rules for port 4000, re-add from live API
+# Remove old Cloudflare rules for port 4000, re-add from live lists (v4 + v6)
+curl -fsSL https://www.cloudflare.com/ips-v4 > /tmp/cf-v4.txt
+curl -fsSL https://www.cloudflare.com/ips-v6 > /tmp/cf-v6.txt
 ufw status numbered | grep '4000' | awk -F'[][]' '{print $2}' | sort -rn | \
   xargs -I{} ufw delete {}
-curl -s https://api.cloudflare.com/client/v4/ips | jq -r '.result.ipv4_cidrs[]' | \
-  xargs -I{} ufw allow from {} to any port 4000
+for r in $(cat /tmp/cf-v4.txt /tmp/cf-v6.txt); do
+  ufw allow from "$r" to any port 4000 proto tcp
+done
 ```
 
 ```bash
