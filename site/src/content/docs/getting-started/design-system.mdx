@@ -1,0 +1,49 @@
+---
+title: Design system (beUI)
+description: Dulak adopts beUI as its UI design system across React, Svelte, and Vue templates — verbatim theme tokens bridged to Tailwind v4, pill controls, and copy-paste component source.
+---
+
+Every Dulak template ships with one design system: **[beUI](https://beui.dev)**.
+We did not invent a parallel palette, spacing system, or component style —
+the UI is composed from beUI tokens and components in all three clients
+(React, Svelte, Vue), so pages look consistent whichever framework you pick.
+
+## Tokens
+
+BeUI's theme tokens (`--background`, `--foreground`, `--card`, `--border`,
+`--primary`, …) live verbatim in `src/client/styles.css` and are bridged to
+Tailwind v4 utilities via `@theme inline` in `src/client/tailwind.css`:
+`bg-card`, `text-muted-foreground`, `border-border`, `bg-primary`,
+`text-primary-foreground`, `ring-ring`, and friends. Dark mode switches
+through the tokens (`[data-theme="dark"]` + `.dark` on `<html>`), never
+through parallel dark-only styles.
+
+The visual language that comes with it: pill controls, hairline borders,
+compact density, and token-based motion (`--ease-out` and friends).
+Components are copy-paste source installed into your project — there is no
+beUI runtime dependency to upgrade or pin.
+
+## Per framework
+
+- **React (default)** — components installed from the `@beui` shadcn
+  registry into `src/client/components/motion/`.
+- **Svelte** — a native Svelte 5 port of the same component catalog; see
+  [beui-svelte.pages.dev](https://beui-svelte.pages.dev) for the full list
+  and per-component install manifests.
+- **Vue** — a pilot set of hand-ported primitives in
+  `src/client/components/ui/`; further components are ported from beui.dev
+  on demand, per use case.
+
+## Building with it
+
+- Compose pages from the installed components; use utility classes for
+  layout tweaks only. Don't fork component internals or add one-off
+  component CSS.
+- When a use case needs a component that isn't in your template yet, start
+  from the upstream docs at [beui.dev](https://beui.dev) (per-component
+  props and usage at `beui.dev/r/<slug>.md`) and port that one component —
+  don't substitute a custom lookalike widget.
+- Building with an AI agent? The
+  [AI agents guide](/getting-started/ai-agents/#design-yours-or-beui-by-default)
+  covers how beUI is chosen as the default UI when you don't bring your
+  own design.

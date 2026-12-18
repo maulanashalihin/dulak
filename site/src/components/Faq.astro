@@ -22,11 +22,11 @@ const faqs: { q: string; a: string }[] = [
     },
     {
         q: "Why SQLite and not Postgres?",
-        a: "One file for the whole database: bun:sqlite is built into Bun, no server to install, no connection pool, no credentials. WAL mode serves 52K reads/s and 95K writes/s on a single process — enough for most apps. Back up by copying a file, or stream replicas to S3 with Litestream. When you outgrow it, Postgres is a deliberate swap point, not an emergency.",
+        a: "One file for the whole database: bun:sqlite is built into Bun — no server to install, no connection pool, no credentials. On one process in WAL mode the app serves ~52K point reads/s over HTTP; the raw database layer alone inserts ~95K rows/s (writes through the app run lower — password hashing dominates). Back up by copying the database file (checkpoint the WAL or stop the app first), or stream the WAL to S3/R2 with Litestream for point-in-time recovery. Outgrowing SQLite means rewriting the data layer — db.ts is bun:sqlite-specific by design — a deliberate migration you own, not an emergency and not a config flip.",
     },
     {
         q: "Is it production-ready?",
-        a: "Yes — every guardrail a deployed app needs is wired and tested, not scaffolded: argon2id passwords, DB-backed sessions (not JWT), CSRF origin checks, two-layer rate limiting (global DDoS baseline + auth brute-force), security headers (CSP, nosniff, frame denial), versioned migrations in transactions, gzip compression, graceful shutdown (SIGTERM), multi-stage Docker, and a 63-test E2E suite that boots the full app against an in-memory DB. The server side is not a demo — it is the same code path that runs in production. What is missing is your business logic, and that is the point: you start from a skeleton that already works, not one you have to harden.",
+        a: "Yes — every guardrail a deployed app needs is wired and tested, not scaffolded: argon2id passwords, DB-backed sessions (not JWT), CSRF origin checks, two-layer rate limiting (global DDoS baseline + auth brute-force), security headers (CSP, nosniff, frame denial), versioned migrations in transactions, gzip compression, graceful shutdown (SIGTERM), multi-stage Docker, and a 91-test suite — 72 of them full-app E2E against an in-memory DB. The server side is not a demo — it is the same code path that runs in production. What is missing is your business logic, and that is the point: you start from a skeleton that already works, not one you have to harden.",
     },
     {
         q: "Do I need a VPS to deploy Dulak?",

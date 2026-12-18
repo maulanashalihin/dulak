@@ -9,6 +9,11 @@ client assets, ships production dependencies only, and keeps the
 SQLite database in a persistent volume. You'll need a
 [reverse proxy](/deployment/reverse-proxy/) for HTTPS.
 
+This is the **manual** path: no AI-agent prompt ships for Docker —
+`prompts/` covers systemd (JIT/AOT) only. See the
+[AI agent guide](/deployment/ai-agent/) if you want the agent to
+drive a systemd deploy instead.
+
 ## Prerequisites
 
 - **Docker and Docker Compose** installed on your server
@@ -138,9 +143,13 @@ compose file structure, use `up` instead:
 docker compose up -d
 ```
 
-Alternatives: `bun build --compile` for a single binary, or plain
-`bun run start` behind your process supervisor — it handles SIGTERM
-gracefully (drains in-flight requests, closes the DB).
+Alternatives outside Docker: the systemd paths in the
+[Linux VPS guide](/deployment/vps/) — JIT (`bun run start` behind
+systemd; it handles SIGTERM gracefully, draining in-flight
+requests and closing the DB) or the AOT compiled binary. Note the
+binary still needs `migrations/` + `dist/` synced alongside it
+until those are embedded in code — and building it needs Bun
+1.5.0+ (`bun compile` does not exist in older Bun).
 
 ## Routine updates
 
