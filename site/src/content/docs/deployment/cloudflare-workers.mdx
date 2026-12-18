@@ -20,10 +20,10 @@ bun run dev          # http://localhost:4000 (local, file persistence)
 bun run deploy       # build + wrangler deploy → your.workers.dev
 ```
 
-First deploys run through an AI agent: paste
+First deploys run through an AI agent: mention
 [`prompts/deploy-worker.txt`](https://github.com/maulanashalihin/dulak-cf/blob/main/prompts/deploy-worker.txt)
-and the agent handles login check, D1 provisioning, secrets,
-migrations, deploy, and verify end to end.
+to your agent and it handles login check, D1 provisioning,
+secrets, migrations, deploy, and verify end to end.
 
 ## Dulak vs. Dulak CF — which one?
 
@@ -34,7 +34,7 @@ migrations, deploy, and verify end to end.
 | **Uploads** | Disk (`UPLOAD_DIR`) / tus | R2 + Cloudflare Images |
 | **Passwords** | argon2id | PBKDF2-SHA256 via WebCrypto (no argon2id on Workers) |
 | **SSR** | In-process, on by default | Off in production (`SSR=false` — per-request SSR exceeds edge CPU limits) |
-| **Deploy** | Docker / systemd + reverse proxy | `bun run deploy` (wrangler) |
+| **Deploy** | systemd (JIT/AOT) + reverse proxy | `bun run deploy` (wrangler) |
 | **Best for** | Full control, one cheap VPS, SQLite file you can copy | Zero server ops, no VPS bill, edge scale |
 
 ## Notes
