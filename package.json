@@ -54,6 +54,6 @@
     "@vue/compiler-sfc": "^3.5.43",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
-    "vue-tsc": "^3.3.12"
+    "vue-tsc": "^3.4.3"
   }
 }
