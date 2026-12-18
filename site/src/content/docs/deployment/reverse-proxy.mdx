@@ -64,19 +64,19 @@ Internet → [Cloudflare edge | Caddy | Nginx] → 127.0.0.1:<app-port>
 Pick one option — all three work for both systemd runtime modes.
 
 → See also: [Nginx is dead. Cloudflare killed it](/blog/why-no-nginx/) —
-  why Cloudflare + Bun.serve covers all five jobs Nginx does, and A1
-  (Proxied DNS + Origin Rule) is the recommended default.
+  why Cloudflare + Bun.serve covers all five jobs Nginx does, and
+  Proxied DNS + Origin Rule is the recommended default.
 
 ## Option A — Cloudflare (recommended, nothing to install)
 
 Your domain is on Cloudflare, so the edge handles TLS and proxying; the
-server only runs Bun. Two routes are available — **A1 (Proxied DNS +
-Origin Rule) is recommended** as the default: no extra software, no
-open ports beyond what Cloudflare uses, and the Origin Rule ensures the
-app sees the correct `Host` header for CSRF and OAuth. A2 (Tunnel) is
-the alternative when you want zero inbound ports at all.
+server only runs Bun. The route is **Proxied DNS + Origin Rule**: no
+extra software to install on the server, and the Origin Rule ensures
+the app sees the correct `Host` header for CSRF and OAuth. (This is
+also the only Cloudflare route the shipped agent prompt —
+`prompts/setup-cloudflare.md` — automates.)
 
-### A1. Proxied DNS + origin rule (no extra software)
+### Proxied DNS + origin rule (no extra software)
 
 Cloudflare proxies traffic to your server and handles TLS. No software
 to install on the server — just DNS and dashboard settings.
@@ -137,30 +137,10 @@ Cloudflare configurations.
 [Firewall](#firewall) below) so nobody can bypass the edge and hit your
 origin directly.
 
-### A2. Cloudflare Tunnel (alternative — zero open ports)
-
-Nothing to install except `cloudflared` (pick the download asset
-matching the server architecture — `cloudflared-linux-amd64` below,
-or `cloudflared-linux-arm64` on ARM64):
-
-```bash
-# on the server
-curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
-chmod +x /usr/local/bin/cloudflared
-cloudflared tunnel login          # one-time browser auth
-cloudflared tunnel create dulak
-# run the tunnel as a service pointing at 127.0.0.1:4000
-cloudflared service install
-```
-
-Dashboard → **Zero Trust → Networks → Tunnels** → add a public hostname
-`your-domain.com` → service `http://127.0.0.1:4000`. No firewall rules
-needed — the tunnel connects outbound.
-
-> **`X-Forwarded-For` matters.** Both routes put Cloudflare in front, and
-> the rate limiter keys by `X-Forwarded-For`/`CF-Connecting-IP` first —
-> only run behind a proxy that sets it, or every client shares the "local"
-> bucket.
+> **`X-Forwarded-For` matters.** With Cloudflare in front, the rate
+> limiter keys by `X-Forwarded-For`/`CF-Connecting-IP` first — only
+> run behind a proxy that sets it, or every client shares the "local"
+> bucket. (Cloudflare Proxied DNS sets these itself.)
 
 ## Option B — Caddy (no Cloudflare)
 
@@ -205,7 +185,7 @@ sudo certbot --nginx -d your-domain.com
 
 ## Firewall
 
-### Cloudflare route (A1 — origin rule)
+### Cloudflare route (origin rule)
 
 Only Cloudflare IPs may reach the app port — this prevents anyone from
 bypassing the edge and hitting your origin directly. The command below
@@ -240,9 +220,10 @@ curl -s https://api.cloudflare.com/client/v4/ips | jq -r '.result.ipv4_cidrs[]' 
 sudo chmod +x /etc/cron.weekly/refresh-cloudflare-ufw
 ```
 
-**Simpler alternative:** bind the app to `127.0.0.1` only
-(`HOST=127.0.0.1`) and use **A2 (tunnel)** — no inbound ports at all,
-no firewall rules to maintain.
+**Same-server proxy instead?** If Caddy or Nginx runs on this
+server (options B/C below), bind the app to `127.0.0.1` only
+(`HOST=127.0.0.1`) — the proxy reaches it locally and the app port
+needs no inbound firewall rule at all.
 
 ### No Cloudflare (options B/C)
 
