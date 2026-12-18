@@ -5,7 +5,9 @@ description: Hand the deployment to an AI agent — edit the prompt files in the
 
 Don't want to SSH in and run commands manually? Hand the deployment
 to an AI coding agent. The repo ships with ready-to-use prompt files
-in `prompts/` — edit the placeholders, paste to your agent, done.
+in `prompts/` — paste one to your agent and answer its questions,
+done. Nothing is edited into the prompt files: values you give are
+recorded in `deploy.env`, not in the prompts.
 
 <aside>
 **Works with any agent that can run shell commands** — the OpenCode
@@ -18,8 +20,10 @@ server and your permission to run commands remotely.
 
 - **A VPS** with root or sudo access (Ubuntu 22.04/24.04/26.04).
 - **SSH access** — the agent connects via `ssh user@your-server-ip`.
-- **Your repo on GitHub** — JIT mode clones it onto the server; AOT
-  mode builds a binary locally from it and ships that instead.
+- **A local checkout of your repo** — the agent derives the GitHub
+  repo from its `git remote origin` (it never asks you for it).
+  JIT mode clones that repo onto the server; AOT mode builds a
+  binary locally from it and ships that instead.
 - **Your domain** (optional) — if you want HTTPS, point the DNS record
   to your server IP before starting.
 
@@ -33,12 +37,14 @@ modes on systemd (bare VPS):
 | `prompts/deploy-systemd.md` | systemd (bare VPS) | Placeholders: SSH, repo, domain, install path — plus the mode asked in step 0 |
 
 <aside>
-The prompt asks for the mode in step 0: **JIT** (default — Bun runs
-the app from a clone on the server) or **AOT** (a `bun compile`
-binary built locally and shipped like fondasi, no Bun on the
-server — building it needs Bun 1.5.0+, the prompt uses the
-`oven/bun:1.5` container). Not sure? Pick JIT, and let the prompt
-drive the systemd deploy end-to-end. Details:
+You don't pick the mode by editing anything — it's **JIT** by
+default (Bun runs the app from a clone on the server), and becomes
+**AOT** (a `bun compile` binary built locally and shipped like
+fondasi, no Bun on the server — building it needs Bun 1.5.0+, the
+prompt uses the `oven/bun:1.5` container) only if you explicitly
+say so in your message. The mode is never asked; the prompt's only
+mandatory questions are your SSH login and your domain (or
+"none"). Details:
 
 </aside>
 
@@ -81,14 +87,23 @@ cold starts, and a single immutable artifact per release.
 
 ### Steps
 
-1. Open the prompt file (`prompts/deploy-systemd.md`).
-2. Replace the placeholders at the top (anything you leave out is
-   resolved by the prompt's step 0 — the mode included):
-   - `USER@SERVER_IP` → your SSH login (e.g. `root@203.0.113.5`)
-   - `YOUR_USER/YOUR_REPO` → your GitHub repo
-   - `your-domain.com` → your domain (or `none`)
-   - `/opt/dulak` → install path on the server (or keep as-is)
-3. Paste the entire file content to your AI agent.
+1. Open the prompt file (`prompts/deploy-systemd.md`) — don't edit
+   values into it; credentials belong in `deploy.env`, which the
+   prompt writes at the end.
+2. Paste it to your agent, optionally with values in your message
+   (e.g. "ssh root@203.0.113.5, domain app.example.com, mode aot").
+   Whatever you leave out, step 0 resolves like this:
+   - **SSH login** (`root@203.0.113.5`) — **asked** if not given.
+   - **Domain/subdomain** (or `none`) — **asked** if not given;
+     never inferred.
+   - **GitHub repo** — never asked: derived from the local
+     checkout's `git remote origin`.
+   - **Install path** (`/opt/<repo-name>`) — derived from the repo
+     name, not asked.
+   - **Port** — a free one is scanned for you, not asked (unless
+     you explicitly request a specific port).
+   - **Mode** — not asked: JIT unless you explicitly say AOT.
+3. Answer the prompt's questions (SSH + domain) when it asks.
 
 The agent SSHes in, settles a free port, then prepares the app per
 mode — installs Bun and clones the repo on the server (JIT), or
@@ -117,7 +132,9 @@ with Zone → DNS → Edit and Zone → Read permissions.
 automatic TLS via Let's Encrypt, and starts it. No Cloudflare
 account needed.
 
-Edit the placeholders in the prompt file, paste to your agent. For
+Paste the setup prompt to your agent — it reads `deploy.env`
+(written by the deploy prompt) and asks for the domain only if
+one is missing. For
 the full manual walkthrough (including Nginx + Certbot), see the
 [reverse proxy guide](/deployment/reverse-proxy/).
 
