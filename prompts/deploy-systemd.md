@@ -1,6 +1,6 @@
-# First deploy — systemd (bare VPS)
+# First deploy — systemd (bare VPS, JIT or AOT binary)
 
-No placeholders to edit first: invoke it in your AI agent (omp.sh, Claude Code, Cursor, etc.) as `@prompts/deploy-systemd.md`, optionally with values alongside (e.g. "ssh root@203.0.113.5, domain app.example.com"). Values given at invocation win; anything missing is resolved in step 0 — repo from the local git remote, install path derived, the app port found by scanning for a free one in step 2 (never asked, unless I explicitly request a specific port), SSH and domain asked, never guessed.
+No placeholders to edit first: invoke it in your AI agent (omp.sh, Claude Code, Cursor, etc.) as `@prompts/deploy-systemd.md`, optionally with values alongside (e.g. "ssh root@203.0.113.5, domain app.example.com, mode aot"). Values given at invocation win; anything missing is resolved in step 0 — repo from the local git remote, install path derived, the app port found by scanning for a free one in step 2 (never asked, unless I explicitly request a specific port), SSH and domain asked, never guessed.
 
 Placeholders (only if you supply them yourself):
 
@@ -14,6 +14,11 @@ Placeholders (only if you supply them yourself):
   one (used exactly as given if free; if busy, step 2 stops
   and asks me for another). If omitted, step 2 scans upward
   from 4000 for the first free port — never ask me.
+- `DEPLOY_MODE` → `jit` or `aot`, only when I explicitly request
+  one. `jit` runs the app with Bun from a clone on the server
+  (the default). `aot` ships a `bun compile` binary built
+  locally, fondasi-style: no Bun and no source clone on the
+  server at runtime.
 
 Deploy my Dulak app on my VPS using systemd (no Docker). Here are
 the details:
@@ -27,6 +32,8 @@ the details:
   above; change only if that path is already taken on the server)
 - App port: APP_PORT (only if I explicitly request a specific
   port; otherwise step 2 finds a free one — never ask me)
+- Mode: DEPLOY_MODE (`jit` unless I say `aot`; step 0 asks if not
+  given at invocation — never infer it from the repo)
 
 Steps:
 0. Collect missing inputs first (stop and wait for my
@@ -50,6 +57,12 @@ Steps:
      about it unless I want a custom value. Do NOT ask about
      the app port — step 2 finds a free one, unless I
      explicitly requested a specific port.
+   - Mode: use `aot` only if I said so at invocation (or in
+     this conversation). Otherwise ASK me "Mode deploy:
+     jit (Bun di server, clone repo) atau aot (binary
+     hasil bun compile seperti fondasi)?" and wait. Never
+     infer it. The settled mode is saved to deploy.env in
+     step 9 and drives every `prompts/update-systemd.md` run.
 1. SSH into the server.
 2. Settle the app port FIRST, before installing or cloning
    anything — never assume a port is free:
@@ -63,43 +76,106 @@ Steps:
      check with `ss -tln`, scan upward one by one until a
      free port is found.
    That settled port is the app port for every step below.
-3. Install Bun (curl -fsSL https://bun.sh/install | bash).
-4. Clone the repo to the install path. If that path already
-   exists and is not an empty dir or a checkout of this repo,
-   use the next free suffix (/opt/<repo-name>-2, -3, ...)
-   everywhere below instead.
-5. Run `bun install` and `bun run build`.
-6. Copy .env.example to .env and change these three lines:
+3. Prepare the app on the server — branch by mode:
+   - **jit**: install Bun on the server (curl -fsSL
+     https://bun.sh/install | bash). Clone the repo to the
+     install path (if that path already exists and is not an
+     empty dir or a checkout of this repo, use the next free
+     suffix (/opt/<repo-name>-2, -3, ...) everywhere below
+     instead). Run `bun install` and `bun run build` there.
+   - **aot**: no Bun and no clone on the server. Build the
+     Linux binary LOCALLY, fondasi-style (`bun compile` can
+     only build for the host platform, so a Mac-built binary
+     will not run on a Linux VPS). `bun compile` (the AOT
+     compiler) requires **Bun 1.5.0 or newer** on the machine
+     or container that builds it — older Bun only has
+     `bun build --compile`, whose executables are bytecode
+     bundles that still run on the JIT and are NOT aot mode.
+     This is a build-time requirement only: the shipped
+     binary needs no Bun at runtime, and jit mode keeps
+     working on older Bun (>=1.4, per package.json engines):
+     - Local tree must be clean first (`git status --short`
+       empty) — the binary is built from the working tree and
+       step 9 records that commit as DEPLOY_COMMIT.
+     - Determine the server arch: `ssh <target> uname -m`
+       (`x86_64` → `linux/amd64`; `aarch64`/`arm64` →
+       `linux/arm64`).
+     - Build in a Linux container matching that arch, from
+       the local project root:
+       `docker run --rm --platform linux/<arch> -v "$PWD:/app" -w /app oven/bun:1.5 sh -c 'bun install --frozen-lockfile && bun run build && bun compile src/index.ts --outfile server'`
+       (warnings during compile, e.g. unresolved optional
+       dynamic imports inside dependencies, are not failures;
+       a non-zero exit is. This creates a `server` binary in
+       the local tree — add `server` to .gitignore.)
+     - If Docker is unavailable locally, fall back to
+       building ON the server in a throwaway clone (/tmp
+       dir): install Bun there temporarily (verify `bun
+       --version` prints 1.5.0 or newer before compiling;
+       `bun upgrade` if it is older), clone, same three
+       commands, take the binary, then delete the temp clone.
+       Never leave the temp clone or a build-time Bun install
+       as the runtime path — the systemd unit in step 5 runs
+       only the binary.
+     - On the server: install sqlite3 (`apt-get install -y
+       sqlite3` or the distro equivalent) — mode aot has no
+       Bun runtime there, and updates need sqlite3 for
+       backups and data SQL. Create `<install path>/data`
+       (the DB lives at ./data/app.sqlite relative to the
+       working directory; uploads at ./data/uploads).
+     - Ship it: `scp server <target>:/tmp/<service>-server`,
+       verify the hash matches (`sha256sum` local vs server),
+       then `cp /tmp/<service>-server <install path>/server`
+       and `chmod 755`.
+     - REQUIRED today: `bun compile` embeds code only, and
+       the app still reads `migrations/` and `dist/` from
+       disk at startup (they only drop out once those are
+       embedded in code). Sync them alongside the binary,
+       fondasi `web/static` style: `rsync -az migrations/
+       dist/ <target>:<install path>/` (scp -r is fine too).
+4. Copy .env.example to .env at the install path and change
+   these three lines:
    - PORT=<the port you chose>
    - NODE_ENV=production
    - APP_URL=https://your-domain.com (or http://SERVER_IP:<port> if no domain)
    Leave the rest as-is (DATABASE_PATH is relative, works anywhere).
-7. Use the install path's basename, sanitized to [a-z0-9-]
+   In jit mode Bun autoloads this .env from the working
+   directory. In aot mode the compiled binary does NOT read
+   .env itself — step 5 injects it via systemd EnvironmentFile.
+5. Use the install path's basename, sanitized to [a-z0-9-]
    (lowercase, other characters -> -), as the service name. Do NOT
    use package.json's "name" field: it is "dulak" in every scaffold,
    so two projects would overwrite one dulak.service. Create
-   /etc/systemd/system/<service>.service running
-   `bun run src/index.ts` with WorkingDirectory set to the
-   install path.
-8. Enable and start the service.
-9. If the port is not in UFW rules, allow it: sudo ufw allow <port>/tcp.
-10. Verify: curl http://localhost:<port>/health should return 200.
-11. Save these six lines to a file called `deploy.env` in my local
-    project root (NOT on the server) and add it to .gitignore.
-    Use the actual values from above (not the placeholders).
-    DEPLOY_DOMAIN is the domain from above, or empty if I said
-    "none" (prompts/setup-cloudflare.md fills it in later).
-    DEPLOY_LITESTREAM is always empty here (the optional
-    prompts/setup-litestream.md fills it in later):
-    ```
-    DEPLOY_SSH=<the USER@SERVER_IP from above>
-    DEPLOY_PATH=<the install path from above>
-    DEPLOY_SERVICE=<the service name from step 7>
-    DEPLOY_PORT=<the free port you found in step 2>
-    DEPLOY_DOMAIN=<the domain from above, or empty>
-    DEPLOY_LITESTREAM=
-    ```
-12. Tell me the status, the port used, and any issues.
+   /etc/systemd/system/<service>.service with WorkingDirectory
+   set to the install path, running per mode:
+   - jit: `bun run src/index.ts` (as before).
+   - aot: ExecStart=<install path>/server, plus
+     EnvironmentFile=<install path>/.env.
+6. Enable and start the service.
+7. If the port is not in UFW rules, allow it: sudo ufw allow <port>/tcp.
+8. Verify: curl http://localhost:<port>/health should return 200.
+   In aot mode ALSO curl http://localhost:<port>/ and expect
+   200 — it proves the compiled bundle loads the synced
+   dist/ manifest correctly.
+9. Save these eight lines to a file called `deploy.env` in my local
+   project root (NOT on the server) and add it to .gitignore.
+   Use the actual values from above (not the placeholders).
+   DEPLOY_DOMAIN is the domain from above, or empty if I said
+   "none" (prompts/setup-cloudflare.md fills it in later).
+   DEPLOY_LITESTREAM is always empty here (the optional
+   prompts/setup-litestream.md fills it in later).
+   DEPLOY_COMMIT is the local `git rev-parse HEAD` at build
+   time (`git rev-parse HEAD` in the server clone in jit mode):
+   ```
+   DEPLOY_SSH=<the USER@SERVER_IP from above>
+   DEPLOY_PATH=<the install path from above>
+   DEPLOY_SERVICE=<the service name from step 5>
+   DEPLOY_PORT=<the free port you found in step 2>
+   DEPLOY_DOMAIN=<the domain from above, or empty>
+   DEPLOY_LITESTREAM=
+   DEPLOY_MODE=<jit|aot>
+   DEPLOY_COMMIT=<full commit hash>
+   ```
+10. Tell me the status, the mode and port used, and any issues.
 
 After the agent finishes, your app is live on the chosen port.
 For HTTPS through Cloudflare, follow prompts/setup-cloudflare.md

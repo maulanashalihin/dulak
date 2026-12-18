@@ -9,11 +9,20 @@ handles restarts. You'll need a [reverse proxy](/deployment/reverse-proxy/)
 for HTTPS (Cloudflare, Caddy, or Nginx). This guide targets Ubuntu
 22.04/24.04/26.04.
 
+This guide is the **JIT mode** (Bun runs the TypeScript server from a
+clone on the server). Prefer no Bun on the server? The
+[Alternative runtime: AOT compiled binary](#alternative-runtime-aot-compiled-binary)
+section below ships a `bun compile` binary instead — same systemd
+shape, different `ExecStart`. The
+[AI agent prompt](/deployment/ai-agent/) drives either mode
+end-to-end.
+
 ## Prerequisites
 
 - **A Linux VPS** with root or sudo access (Ubuntu 22.04/24.04/26.04).
 - **SSH access** to the server.
-- **Git installed** on the server (`sudo apt install git` if missing).
+- **Git installed** on the server (`sudo apt install git` if missing) —
+  JIT mode only; AOT mode builds locally and ships a binary.
 - **Your code on GitHub** — clone your app repo (replace `<your-repo-url>`
   with your repo URL).
 
@@ -132,7 +141,7 @@ Cloudflare, Caddy, or Nginx in front of `127.0.0.1:4000`:
 
 ---
 
-## Phase 2 — Routine updates
+## Phase 2 — Routine updates (JIT mode)
 
 After you push code to GitHub, SSH to the server and run:
 
@@ -147,7 +156,67 @@ curl http://127.0.0.1:4000/health       # → {"status":"ok",...}
 
 That's it — 5 commands, all on the server. The app handles SIGTERM
 gracefully (drains in-flight requests, closes the DB), so
-`systemctl restart` is safe mid-traffic.
+`systemctl restart` is safe mid-traffic. (Back up the DB first when
+the update ships new `migrations/*.sql` — see
+`prompts/update-systemd.md` for the gated procedure.)
+
+---
+
+## Alternative runtime: AOT compiled binary
+
+Same VPS, same systemd unit shape — but the server runs a compiled
+binary instead of Bun + source. No Bun install and no clone on the
+server at runtime, fondasi-style: build locally once, ship the
+artifact, swap it per update.
+
+**Build** (on your machine; `bun compile` only builds for the host
+platform, so build Linux inside a container matching the server
+arch from `uname -m`). `bun compile` — the AOT compiler — requires
+**Bun 1.5.0 or newer** where it builds (the `oven/bun:1.5`
+container below satisfies this). Older Bun only offers
+`bun build --compile`: bytecode executables that still run on the
+JIT, which is **not** this mode. The requirement is build-time
+only — the shipped binary needs no Bun at runtime, and JIT mode
+keeps working on Bun >=1.4:
+
+```bash
+docker run --rm --platform linux/amd64 -v "$PWD:/app" -w /app oven/bun:1.5 \
+  sh -c 'bun install --frozen-lockfile && bun run build && bun compile src/index.ts --outfile server'
+```
+
+**Ship it:**
+
+```bash
+sudo apt install -y sqlite3        # on the server: backups + data SQL (no Bun runtime there)
+mkdir -p /opt/dulak/data/uploads   # on the server
+scp server root@your-server-ip:/opt/dulak/server
+chmod 755 /opt/dulak/server        # on the server
+rsync -az migrations/ dist/ root@your-server-ip:/opt/dulak/
+```
+
+The `migrations/` + `dist/` sync is **required today**: `bun compile`
+embeds code only, and the app still reads those from disk at startup.
+Until they are embedded in code, the binary is not yet a single-file
+deploy — only the `.env` (via `EnvironmentFile`, since a compiled
+binary does not read `.env` itself), the SQLite file, and uploads
+live outside it permanently.
+
+**Unit:** identical to 1.5 except the two `ExecStart` lines become:
+
+```ini
+WorkingDirectory=/opt/dulak
+EnvironmentFile=/opt/dulak/.env
+ExecStart=/opt/dulak/server
+```
+
+**Updates:** rebuild locally, `scp` the binary over, keep the old
+one as `/opt/dulak/server.prev`, sync `migrations/` + `dist/`, restart,
+verify `/health` **and** `/` (the latter proves the compiled bundle
+loads the synced `dist/` manifest). Rollback is swapping
+`server.prev` back (plus restoring the previous `migrations/` +
+`dist/` snapshot if they changed). `prompts/update-systemd.md`
+(`DEPLOY_MODE=aot`) automates exactly this flow, including the
+pre-migration DB backup gate.
 
 ---
 
@@ -165,10 +234,14 @@ Common causes:
   invalid. Check `/opt/dulak/.env` against
   [Configuration](/deployment/configuration/). The error message names
   the exact var.
-- **`bun: not found`** — the systemd unit points to
+- **`bun: not found` (JIT mode)** — the systemd unit points to
   `%h/.bun/bin/bun` but Bun is installed elsewhere.
   Check the path: `which bun`, and update
   `ExecStart` in the unit file.
+- **AOT: `Permission denied` / `Exec format error` on start** — the
+  binary is not executable (`chmod 755`), was built for the wrong
+  architecture (rebuild with a `--platform` matching the server's
+  `uname -m`), or `migrations/`/`dist/` were not synced alongside it.
 - **`EADDRINUSE: Port 4000`** — another process is using port 4000. Find
   it: `ss -tlnp | grep 4000`. Kill it or change `PORT` in `.env`.
 
@@ -221,6 +294,8 @@ to create the `-wal` and `-shm` files alongside the database.
   deliberate swap point (external session/upload stores, Redis limiter).
 - **Logs:** `journalctl -u dulak -f`.
 - **Backup:** `data/app.sqlite` + `data/uploads` (the uploads directory).
-- **Single binary alternative:** `bun build --compile` produces a
-  standalone executable with the same runtime — swap the `ExecStart` for
-  the binary and prebuild `dist/` on the build machine.
+- **Compiled-binary alternative:** see
+  [Alternative runtime: AOT compiled binary](#alternative-runtime-aot-compiled-binary)
+  above. Until migrations/assets are embedded in code, the binary
+  still needs `migrations/` and `dist/` synced next to it — it is not
+  yet a single-file deploy.

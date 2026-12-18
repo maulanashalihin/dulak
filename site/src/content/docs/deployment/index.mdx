@@ -1,6 +1,6 @@
 ---
 title: Deployment
-description: Pick your deployment path — Docker, bare VPS with systemd, or let an AI agent do it for you.
+description: Pick your deployment path — Docker (manual), bare VPS with systemd (JIT or compiled binary), or let an AI agent do it for you.
 ---
 
 Dulak runs on Bun — no Node.js, no build step on the server (Bun runs
@@ -21,11 +21,15 @@ proxy.
 Don't want to touch a terminal? Hand the deployment to an AI coding
 agent. Copy-paste a prompt, the agent SSHes in, installs everything,
 and starts the app. Works with the OpenCode CLI, Claude Code, Muse,
-GitHub Copilot CLI, or any agent that can run shell commands.
+GitHub Copilot CLI, or any agent that can run shell commands. The
+shipped prompts cover **systemd only**, in two runtime modes: JIT
+(Bun runs the app from a clone on the server) and AOT (a
+`bun compile` binary built locally and shipped, fondasi-style —
+building it requires Bun 1.5.0+).
 
 → **[AI agent deployment guide](/deployment/ai-agent/)**
 
-## Docker (recommended for most)
+## Docker (manual guide)
 
 One command, everything containerized:
 
@@ -33,21 +37,26 @@ One command, everything containerized:
 docker compose up -d --build
 ```
 
-Multi-stage image, persistent SQLite volume, healthcheck built in. If you
-have Docker on your server, start here.
+Multi-stage image, persistent SQLite volume, healthcheck built in.
+This is a manual path — no AI-agent prompt ships for Docker (the
+agent prompts cover systemd JIT/AOT above).
 
 → **[Docker guide](/deployment/docker/)**
 
-## Bare VPS (no Docker)
+## Bare VPS — systemd (JIT or AOT binary)
 
-Bun + systemd + reverse proxy. More control, fewer moving parts, but
-~6 manual steps for first-time setup.
+Bun + systemd + reverse proxy, in two runtime modes: **JIT** runs
+the TypeScript server with Bun from a clone on the server;
+**AOT** runs a compiled binary built locally. More control, fewer
+moving parts, but ~6 manual steps for first-time setup (or let the
+[AI agent prompt](/deployment/ai-agent/) drive it).
 
-→ **[Linux VPS guide](/deployment/vps/)**
+→ **[Linux VPS guide](/deployment/vps/)** (JIT manual steps +
+[AOT binary section](/deployment/vps/#alternative-runtime-aot-compiled-binary))
 
 ## Docker vs. bare VPS — which one?
 
-| | Docker | Bare VPS (systemd) |
+| | Docker | Bare VPS (systemd, JIT mode) |
 |---|---|---|
 | **First-time setup** | `docker compose up -d --build` (1 command after clone) | ~6 steps: install bun, create user, clone, .env, systemd unit, start |
 | **Routine update** | `git pull && docker compose up -d --build` | `git pull && bun install && bun run build && systemctl restart dulak` |
@@ -58,7 +67,14 @@ Bun + systemd + reverse proxy. More control, fewer moving parts, but
 | **Throughput** | ~7,500 req/s | ~9,000 req/s |
 | **Best for** | Most users — simplest setup, reproducible environment | Users who want minimal overhead, already comfortable with Linux |
 
-Both paths serve the same app on port 4000 and need a
+The systemd column above is **JIT mode**. In **AOT mode** the
+routine update replaces the on-server pull/build with a locally
+built binary swapped in place (previous binary kept for
+rollback) — the app, port, and reverse proxy setup are otherwise
+identical. See the [AOT section of the VPS
+guide](/deployment/vps/#alternative-runtime-aot-compiled-binary).
+
+All paths serve the same app on port 4000 and need a
 [reverse proxy](#after-either-path-reverse-proxy) for HTTPS. For a
 single-process Bun + SQLite app, systemd is faster and lighter —
 Docker's benefits (isolation, reproducibility) kick in when
@@ -67,7 +83,7 @@ orchestrating multiple services. See the
 
 ---
 
-## Benchmark: systemd vs. Docker
+## Benchmark: systemd (JIT) vs. Docker
 
 We benchmarked both paths on the same server (Ubuntu 24.04, 6 cores,
 11 GB RAM) using `wrk` — 30 seconds, 200 connections, 4 threads.
