@@ -1,13 +1,14 @@
 ---
 title: Deploy with an AI agent
-description: Hand the deployment to an AI agent — edit the prompt files in the repo, paste to your agent, done.
+description: Hand the deployment to an AI agent — mention a prompt file from prompts/, answer SSH and domain, done.
 ---
 
 Don't want to SSH in and run commands manually? Hand the deployment
 to an AI coding agent. The repo ships with ready-to-use prompt files
-in `prompts/` — paste one to your agent and answer its questions,
-done. Nothing is edited into the prompt files: values you give are
-recorded in `deploy.env`, not in the prompts.
+in `prompts/` — mention one to your agent (`@prompts/deploy-systemd.md`)
+and answer its questions, done. You never paste prompt contents or
+edit values into the prompt files: values you give are recorded in
+`deploy.env`, not in the prompts.
 
 <aside>
 **Works with any agent that can run shell commands** — the OpenCode
@@ -87,10 +88,11 @@ cold starts, and a single immutable artifact per release.
 
 ### Steps
 
-1. Open the prompt file (`prompts/deploy-systemd.md`) — don't edit
+1. Mention the prompt file in your agent —
+   `@prompts/deploy-systemd.md`. Don't paste its contents or edit
    values into it; credentials belong in `deploy.env`, which the
    prompt writes at the end.
-2. Paste it to your agent, optionally with values in your message
+2. Optionally add values in the same message
    (e.g. "ssh root@203.0.113.5, domain app.example.com, mode aot").
    Whatever you leave out, step 0 resolves like this:
    - **SSH login** (`root@203.0.113.5`) — **asked** if not given.
@@ -132,7 +134,8 @@ with Zone → DNS → Edit and Zone → Read permissions.
 automatic TLS via Let's Encrypt, and starts it. No Cloudflare
 account needed.
 
-Paste the setup prompt to your agent — it reads `deploy.env`
+Mention the setup prompt (`@prompts/setup-cloudflare.md` or
+`@prompts/setup-caddy.md`) to your agent — it reads `deploy.env`
 (written by the deploy prompt) and asks for the domain only if
 one is missing. For
 the full manual walkthrough (including Nginx + Certbot), see the
@@ -142,7 +145,8 @@ the full manual walkthrough (including Nginx + Certbot), see the
 
 ## Routine updates
 
-When you push new code to GitHub, paste the update prompt.
+When you push new code to GitHub, mention
+`@prompts/update-systemd.md` to your agent.
 No editing needed — the agent reads `deploy.env` (created during
 first deploy) to reconnect.
 
@@ -150,7 +154,7 @@ first deploy) to reconnect.
 |---|---|
 | `prompts/update-systemd.md` | systemd (mode read from `deploy.env`) |
 
-Just paste the file content to your agent. It reads `DEPLOY_MODE`
+Just mention the file — no pasting. It reads `DEPLOY_MODE`
 from your `deploy.env`: JIT pulls the latest code on the server,
 rebuilds, and restarts; AOT builds a new binary locally, swaps it
 in (the previous binary is kept for rollback), and restarts.
@@ -160,8 +164,8 @@ Either way it verifies `/health` before finishing.
 
 ## Troubleshooting
 
-If the agent reports an error, paste it back and ask the agent to fix
-it. Common issues:
+If the agent reports an error, show it back to the agent and ask
+for a fix. Common issues:
 
 ### "bun: not found" in systemd logs (JIT mode)
 
