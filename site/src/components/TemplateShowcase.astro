@@ -4,13 +4,12 @@ const templates = [
   {
     id: "react",
     lang: "tsx",
-    name: "default (React 19 + vanilla CSS)",
+    name: "default (React 19 + Tailwind CSS v4)",
     label: "React 19",
-    stack: "React 19 + vanilla CSS",
+    stack: "React 19 + Tailwind CSS v4",
     code: `import { Head, Link, useForm } from "@inertiajs/react";
 import AuthLayout from "../components/AuthLayout";
 import Field from "../components/Field";
-import "../components/AuthLayout.css";
 
 export default function Login() {
   const form = useForm({ email: "", password: "" });
@@ -23,16 +22,16 @@ export default function Login() {
   return (
     <AuthLayout>
       <Head title="Login" />
-      <h1 className="auth-sub">Welcome back</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h1>
       <form onSubmit={submit} noValidate>
         <Field id="email" label="Email" error={form.errors.email}>
           <input
-            id="email" type="email" autoComplete="email"
+            id="email" type="email" autoComplete="email" className="flex h-11 w-full rounded-full border border-border bg-background px-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={form.data.email}
             onChange={(e) => form.setData("email", e.target.value)}
           />
         </Field>
-        <button className="btn btn-primary btn-block" type="submit"
+        <button className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50" type="submit"
                 disabled={form.processing}>
           {form.processing ? "Signing in…" : "Sign in"}
         </button>
@@ -44,9 +43,9 @@ export default function Login() {
   {
     id: "svelte",
     lang: "svelte",
-    name: "svelte-vanilla (Svelte 5 + scoped <style>)",
+    name: "svelte-tailwind (Svelte 5 + Tailwind CSS v4)",
     label: "Svelte 5",
-    stack: "Svelte 5 + scoped <style> CSS",
+    stack: "Svelte 5 + Tailwind CSS v4",
     code: `<script lang="ts">
   import { Link, useForm } from '@inertiajs/svelte'
   import AuthLayout from '../components/AuthLayout.svelte'
@@ -63,13 +62,13 @@ export default function Login() {
 </script>
 
 <AuthLayout>
-  <h1 class="auth-sub">Welcome back</h1>
+  <h1 class="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h1>
   <form onsubmit={submit} novalidate>
     <Field id="email" label="Email" error={form.errors.email}>
-      <input id="email" type="email" bind:value={form.email}
+      <input id="email" type="email" class="flex h-11 w-full rounded-full border border-border bg-background px-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" bind:value={form.email}
              onchange={() => form.clearErrors('email')} />
     </Field>
-    <button class="btn btn-primary btn-block" type="submit"
+    <button class="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50" type="submit"
             disabled={form.processing}>
       {form.processing ? 'Signing in…' : 'Sign in'}
     </button>
@@ -79,9 +78,9 @@ export default function Login() {
   {
     id: "vue",
     lang: "vue",
-    name: "vue-vanilla (Vue 3 + scoped <style>)",
+    name: "vue-tailwind (Vue 3 + Tailwind CSS v4)",
     label: "Vue 3",
-    stack: "Vue 3 + scoped <style> CSS",
+    stack: "Vue 3 + Tailwind CSS v4",
     code: `<script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import AuthLayout from "../components/AuthLayout.vue";
@@ -99,13 +98,13 @@ function submit() {
 <template>
   <Head><title>Login</title></Head>
   <AuthLayout>
-    <h1 class="auth-sub">Welcome back</h1>
+    <h1 class="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h1>
     <form @submit.prevent="submit" novalidate>
       <Field id="email" label="Email" :error="form.errors.email">
-        <input id="email" type="email" v-model="form.email"
+        <input id="email" type="email" class="flex h-11 w-full rounded-full border border-border bg-background px-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" v-model="form.email"
                @change="form.clearErrors('email')" />
       </Field>
-      <button class="btn btn-primary btn-block" type="submit"
+      <button class="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50" type="submit"
               :disabled="form.processing">
         {{ form.processing ? "Signing in…" : "Sign in" }}
       </button>
@@ -115,9 +114,9 @@ function submit() {
   },
 ];
 ---
-<section class="dl-templates">
+<section class="dl-templates rv">
+  <p class="dl-kicker">Templates</p>
   <h2 class="dl-section-title">One server. <span class="dl-accent">Three clients.</span></h2>
-  <p class="dl-section-sub">Pick a framework and styling — the same Login page, in your stack.</p>
 
   <div class="dl-tabs">
     <div class="dl-tab-buttons">
@@ -151,29 +150,51 @@ function submit() {
 </script>
 
 <style>
-  .dl-templates { max-width: 860px; margin: 0 auto 4.5rem; padding: 0 1.5rem; }
+  .dl-templates { max-width: 860px; margin: 0 auto 5rem; padding: 0 1.5rem; }
+  .dl-kicker {
+    text-align: center;
+    font-family: var(--dl-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--dl-muted);
+    margin: 0 0 0.9rem;
+  }
   .dl-tabs { margin-top: 1.6rem; }
-  .dl-tab-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* beUI Tabs pill list: tray surface, p-1, active tab is one accent pill. */
+  .dl-tab-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px;
+    border: 1px solid var(--dl-line);
+    border-radius: 999px;
+    background: var(--dl-card);
+    margin: 0 auto;
+  }
   .dl-tab-input { display: none; }
   .dl-tab-btn {
     padding: 0.45rem 1.1rem;
-    border-radius: 0.5rem;
-    border: 1px solid #1f2937;
-    color: #9aa4b2;
-    font-size: 0.9rem;
-    font-weight: 600;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    color: var(--dl-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
     cursor: pointer;
-    background: #0f141a;
+    background: transparent;
+    transition: color 0.2s ease, background-color 0.2s ease, transform 0.12s var(--dl-ease-out);
   }
-  .dl-tab-btn:hover { color: #d3dae4; }
+  .dl-tab-btn:hover { color: var(--dl-ink); }
+  .dl-tab-btn:active { transform: scale(0.97); }
   .dl-tab-btn.active {
-    color: #34d399;
-    border-color: #059669;
-    background: rgba(5, 150, 105, 0.1);
+    color: var(--dl-accent-fg);
+    background: var(--dl-accent-deep);
   }
-  .dl-tab-panel { display: none; margin-top: 0.4rem; }
+  .dl-tab-panel { display: none; margin-top: 1rem; }
   .dl-tab-panel.show { display: block; }
   .dl-tab-panel .expressive-code { margin: 0; }
-  .dl-tab-panel .expressive-code > figure { border-radius: 0.6rem; }
+  .dl-tab-panel .expressive-code > figure { border-radius: 16px; }
 
 </style>

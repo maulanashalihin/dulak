@@ -8,8 +8,9 @@ to an AI coding agent. The repo ships with ready-to-use prompt files
 in `prompts/` — edit the placeholders, paste to your agent, done.
 
 <aside>
-**Works with any agent that can run shell commands** — omp.sh, Claude
-Code, Cursor, opencode, Windsurf. The agent needs SSH access to your
+**Works with any agent that can run shell commands** — the OpenCode
+CLI, Claude Code, Muse, GitHub Copilot CLI. The agent needs SSH
+access to your
 server and your permission to run commands remotely.
 </aside>
 
@@ -17,38 +18,46 @@ server and your permission to run commands remotely.
 
 - **A VPS** with root or sudo access (Ubuntu 22.04/24.04/26.04).
 - **SSH access** — the agent connects via `ssh user@your-server-ip`.
-- **Your repo on GitHub** — the agent clones it onto the server.
+- **Your repo on GitHub** — JIT mode clones it onto the server; AOT
+  mode builds a binary locally from it and ships that instead.
 - **Your domain** (optional) — if you want HTTPS, point the DNS record
   to your server IP before starting.
 
 ## First deploy
 
-The repo includes prompt files for both deployment paths:
+The repo includes one first-deploy prompt, covering both runtime
+modes on systemd (bare VPS):
 
 | File | Path | What to edit |
 |---|---|---|
-| `prompts/deploy-systemd.txt` | systemd (bare VPS) | 4 placeholders: SSH, repo, domain, install path |
-| `prompts/deploy-docker.txt` | Docker | 4 placeholders: SSH, repo, domain, install path |
+| `prompts/deploy-systemd.md` | systemd (bare VPS) | Placeholders: SSH, repo, domain, install path — plus the mode asked in step 0 |
 
 <aside>
-If you don't have a preference, pick **systemd** — it's faster and
-lighter. See the
+The prompt asks for the mode in step 0: **JIT** (default — Bun runs
+the app from a clone on the server) or **AOT** (a `bun compile`
+binary built locally and shipped like fondasi, no Bun on the
+server — building it needs Bun 1.5.0+, the prompt uses the
+`oven/bun:1.5` container). Not sure? Pick JIT. systemd is also the faster, lighter
+path — see the
 [benchmark on the deployment overview](/deployment/#benchmark-systemd-vs-docker).
 </aside>
 
 ### Steps
 
-1. Open the prompt file for your chosen path (e.g.
-   `prompts/deploy-systemd.txt`).
-2. Replace the four placeholders at the top:
+1. Open the prompt file (`prompts/deploy-systemd.md`).
+2. Replace the placeholders at the top (anything you leave out is
+   resolved by the prompt's step 0 — the mode included):
    - `USER@SERVER_IP` → your SSH login (e.g. `root@203.0.113.5`)
    - `YOUR_USER/YOUR_REPO` → your GitHub repo
    - `your-domain.com` → your domain (or `none`)
    - `/opt/dulak` → install path on the server (or keep as-is)
 3. Paste the entire file content to your AI agent.
 
-The agent SSHes in, installs Bun (or Docker), clones the repo, builds
-assets, creates `.env`, starts the service, and verifies `/health`.
+The agent SSHes in, settles a free port, then prepares the app per
+mode — installs Bun and clones the repo on the server (JIT), or
+builds a `bun compile` binary locally in a Linux container and
+ships it (AOT). Either way it creates `.env`, starts the service,
+and verifies `/health`.
 It also saves a `deploy.env` file in your local project root (added
 to `.gitignore`) so routine updates don't need retyping.
 
@@ -58,8 +67,8 @@ Your app is live on port 4000 (plain HTTP). For HTTPS, pick one:
 
 | File | Path | What you need |
 |---|---|---|
-| `prompts/setup-cloudflare.txt` | Cloudflare (recommended) | Cloudflare API token + domain on Cloudflare |
-| `prompts/setup-caddy.txt` | Caddy (no Cloudflare) | Just a domain pointing to your server |
+| `prompts/setup-cloudflare.md` | Cloudflare (recommended) | Cloudflare API token + domain on Cloudflare |
+| `prompts/setup-caddy.md` | Caddy (no Cloudflare) | Just a domain pointing to your server |
 
 **Cloudflare** — the agent creates the DNS record, sets SSL to
 Flexible, creates an Origin Rule (so CSRF and OAuth work), and
@@ -79,17 +88,19 @@ the full manual walkthrough (including Nginx + Certbot), see the
 
 ## Routine updates
 
-When you push new code to GitHub, paste the matching update prompt.
+When you push new code to GitHub, paste the update prompt.
 No editing needed — the agent reads `deploy.env` (created during
 first deploy) to reconnect.
 
 | File | Path |
 |---|---|
-| `prompts/update-systemd.txt` | systemd |
-| `prompts/update-docker.txt` | Docker |
+| `prompts/update-systemd.md` | systemd (mode read from `deploy.env`) |
 
-Just paste the file content to your agent. It SSHes in, pulls the
-latest code, rebuilds, restarts, and verifies `/health`.
+Just paste the file content to your agent. It reads `DEPLOY_MODE`
+from your `deploy.env`: JIT pulls the latest code on the server,
+rebuilds, and restarts; AOT builds a new binary locally, swaps it
+in (the previous binary is kept for rollback), and restarts.
+Either way it verifies `/health` before finishing.
 
 ---
 
@@ -98,7 +109,7 @@ latest code, rebuilds, restarts, and verifies `/health`.
 If the agent reports an error, paste it back and ask the agent to fix
 it. Common issues:
 
-### "bun: not found" in systemd logs
+### "bun: not found" in systemd logs (JIT mode)
 
 ```text
 The systemd service can't find bun. Check `which bun` and update
@@ -112,19 +123,14 @@ Port 4000 is in use. Find what's using it (ss -tlnp | grep 4000)
 and either kill it or change the PORT in .env to 4001.
 ```
 
-### Docker container keeps restarting
-
-```text
-The Docker container is restarting. Check `docker compose logs`
-and fix whatever error is causing the crash.
-```
-
 ### Health check returns non-200
 
 ```text
 The /health endpoint is returning a non-200 status. Check the
-service logs (journalctl -u <name> or docker compose logs) and
-fix the issue.
+service logs (journalctl -u <name>) and fix the issue. In AOT
+mode, also confirm the binary at the install path is the new
+build (hash check) and that migrations/ and dist/ were synced
+alongside it.
 ```
 
 The agent will diagnose and fix — you don't need to know the commands

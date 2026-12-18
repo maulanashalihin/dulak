@@ -1,12 +1,13 @@
 ---
 title: Building with AI agents
-description: Build a Dulak app with an AI coding agent — write the story of your needs, let the agent do the technical work, review the result.
+description: Build a Dulak app with an AI coding agent — PLAN.md is the spec, PROGRESS.md tracks execution, beUI is the default UI, and the agent works the whole plan with tests and browser verification.
 ---
 
 Dulak was designed for AI agents. `AGENTS.md` at the repo root tells the
 agent where everything lives, so it can build features without guessing
 the conventions. Your job is not to write code or remember syntax — it's
-to describe what you need and review what the agent produces.
+to describe what you need, then let the agent work the plan end to end
+while you watch the commits.
 
 <aside>
 **This workflow is opinionated.** It's what works for the Dulak author,
@@ -16,23 +17,34 @@ hard rules; everything on this page is a suggestion.
 </aside>
 
 <aside>
-**Personally recommended: [omp.sh](https://omp.sh).** It reads
-`AGENTS.md` automatically, runs in your terminal, and can drive a real
-browser to verify UI changes. The workflow below works with omp.sh,
-Claude Code, Cursor, opencode, Windsurf, or any agent that can read
-files and run shell commands.
+**Personally recommended: the OpenCode CLI.** It reads `AGENTS.md`
+automatically, runs in your terminal, and can drive a real browser to
+verify UI changes. The workflow below works with OpenCode, Claude
+Code, Muse, GitHub Copilot CLI, or any agent that can read files
+and run shell commands.
 </aside>
 
 ## The workflow at a glance
 
 ```
 1. Install         bun create dulak@latest my-app — you do this first
-2. Plan            tell the story — the agent writes PLAN.md
-3. Design          all pages with dummy data — you review, until you love it
-4. Wire            backend + database — strict unit tests prove it works
-5. Loop            prompt → agent implements → tests pass → commit
-6. Ship            agent verifies everything is green
+2. Plan            tell the story — agent writes PLAN.md (spec) + PROGRESS.md
+3. Design          your design, or beUI as the default UI framework
+4. Build           the agent works every task in PLAN.md, no babysitting
+5. Prove it        strict unit tests + playwright visual checks per feature
+6. Commit & next   commit the finished feature, tick PROGRESS.md, continue
 ```
+
+Two files carry the whole job, and they never mix roles:
+
+- **`PLAN.md`** — the full technical specification of the app. Source of
+  truth. What the app is, who uses it, data model, routes, validation,
+  design decisions, acceptance criteria. It changes only when the
+  *spec* changes.
+- **`PROGRESS.md`** — the execution log. Task checklist in build order,
+  what is done, what is next, and how each finished feature was proven
+  (test result, browser check). It changes constantly and never
+  renegotiates scope.
 
 ## Setup: install first, then bring in the agent
 
@@ -48,8 +60,9 @@ bun run dev
 (Full walkthrough — templates and scripts — is in
 [Installation](/getting-started/installation/).)
 
-Once the app runs, open the project in your agent (omp.sh, Claude Code,
-Cursor, opencode, Windsurf) and confirm it read the project rules:
+Once the app runs, open the project in your agent (OpenCode, Claude
+Code, Muse, GitHub Copilot CLI) and confirm it read the project
+rules:
 
 > What are the hard rules in AGENTS.md? Summarize them.
 
@@ -68,11 +81,15 @@ friend. No structure, no technical detail — just the story:
 > what it is, who uses it, what it does. Ask me if anything's unclear.
 
 The agent turns your story into a `PLAN.md` in the project root — the
-full plan: pages, data model, routes, validation, edge cases, and an
-implementation order. You never mention pages, routes, database tables,
-or code — the agent figures out all of that itself. It knows the
-conventions from `AGENTS.md`; your job is to describe the need, not the
-implementation.
+full specification: pages, data model, routes, validation, edge cases,
+design decisions, acceptance criteria, and a build order. You never
+mention pages, routes, database tables, or code — the agent figures
+out all of that itself. It knows the conventions from `AGENTS.md`; your
+job is to describe the need, not the implementation.
+
+`PLAN.md` is the **source of truth** from this point on. When code and
+plan disagree, the plan wins — either the code is wrong, or the plan
+gets updated first (see [The plan evolves](#the-plan-evolves)).
 
 A real result looks something like this (abridged):
 
@@ -101,6 +118,10 @@ All in `src/server/routes/bookmarks.routes.ts`:
 - POST /bookmarks — TypeBox validation, tag normalization, flash + redirect
 - POST /bookmarks/:id/delete — ownership check → delete → orphan tag cleanup
 
+## Design
+No custom design provided — UI framework: beUI (default). Pill
+controls, hairline borders, compact density, motion from beui.dev.
+
 ## Edge cases
 - Ownership enforced in handlers (foreign bookmarks get 404, not 403)
 - Tags trimmed / lowercased / deduplicated server-side
@@ -111,7 +132,7 @@ All in `src/server/routes/bookmarks.routes.ts`:
 - [ ] Search + tag filter combine correctly
 - [ ] `bun run typecheck` and `bun run test` pass
 
-## Implementation order
+## Build order
 1. Migration → 2. db.ts queries → 3. routes → 4. client pages → 5. tests
 ```
 
@@ -119,9 +140,56 @@ Real plans are longer — this is the shape. The agent lists the
 assumptions it made and asks questions wherever your story was
 ambiguous.
 
-### Include a design in your prompt
+### Review the plan
 
-If you have a visual design — a mockup from ChatGPT, a Figma export, a
+Read back what the agent wrote. Does it describe what you need? Would a
+non-technical friend understand it? If it reads like code, it's too
+technical — tell the agent to rewrite it in plain language. Check the
+assumptions it listed and veto anything wrong. Once the spec reads
+like a story, execution can start.
+
+## Track execution in PROGRESS.md
+
+Alongside the spec, the agent keeps a `PROGRESS.md` — the execution
+log. It is where "what have we done, what is next" lives, so the plan
+itself never turns into a status report. The agent creates it right
+after the plan, straight from the plan's build order — every task
+starts unchecked:
+
+> Create PROGRESS.md from PLAN.md: one checkbox task per item in the
+> plan's build order, in order, all unchecked. Header links back to
+> PLAN.md as the spec. This file is the execution log only — status,
+> test results, browser-check notes. Never put spec decisions here;
+> if the spec needs to change, it changes in PLAN.md first.
+
+It should look like this:
+
+```markdown
+# PROGRESS — Bookmark Manager
+
+Spec: PLAN.md (source of truth — scope changes go there first)
+
+- [x] 1. Migration + db.ts queries — strict tests green (12/12)
+- [x] 2. Routes + validation — tests green; playwright checked
+      desktop + mobile, light + dark
+- [ ] 3. Client pages (beUI default) — in progress
+- [ ] 4. Tag search + filter
+
+## Notes
+- Ownership returns 404 (per PLAN edge cases), covered by tests.
+```
+
+The rule that keeps the two files honest: **`PROGRESS.md` never
+changes the spec.** If execution discovers the spec is wrong or
+incomplete, the agent updates `PLAN.md` first, then ticks `PROGRESS.md`
+to match. Status lives in `PROGRESS.md`; truth lives in `PLAN.md`.
+
+## Design: yours, or beUI by default
+
+Design is settled **once, right after the plan** — before any task is
+built. There are two cases:
+
+**You have a design.** A mockup from ChatGPT, a Figma export, a
 hand-drawn sketch — put it in the project and mention it in the same
 prompt. The design carries what words can't: colors, spacing, layout.
 Without one, the agent plans without it; it never invents a design
@@ -147,83 +215,78 @@ Either way, reference it in your prompt:
 The agent reflects the design in the plan — layout, components, pages —
 and builds against it.
 
-### Review the plan
+**You don't have a design.** Then don't invent one from scratch — the
+default UI framework is [beUI](https://beui.dev): copy-paste React
+components (pill buttons and tabs, toasts, sliders, loaders, motion
+with reduced-motion support) built on Tailwind + Motion and installed
+through the shadcn registry, so the source lands in your project and is
+yours to adjust. The agent records the choice in `PLAN.md` ("UI
+framework: beUI (default)") and builds every page from beUI
+components — consistent spacing, density, and motion from the first
+page, instead of ad-hoc styles per page. The
+[dulak-beui](https://github.com/maulanashalihin/dulak-beui) fork is a
+worked example: the same Dulak backend with its React template rebuilt
+on beUI components.
 
-Read back what the agent wrote. Does it describe what you need? Would a
-non-technical friend understand it? If it reads like code, it's too
-technical — tell the agent to rewrite it in plain language. Check the
-assumptions it listed and veto anything wrong. Once it reads like a
-story, the agent can start building.
+Either way, the decision is written into `PLAN.md` before the build
+starts, so execution never has to guess which design it is serving.
 
-## Design the pages (your review)
+## Build everything: the agent works the plan
 
-Before touching the database, have the agent build **all the pages with
-dummy data**. Every page, every state — filled with fake content that
-looks real. Tell the agent:
+With the spec and the design settled, hand the agent the whole plan —
+not one slice at a time. You don't babysit it; it works every task,
+proves each one, commits it, and moves to the next. This is the magic
+prompt:
 
-> Build all the pages from PLAN.md with dummy data — no backend, no
-> database. Use realistic sample content so I can judge the design.
-> Show me every page.
+> I won't babysit you — work through every task in PLAN.md, in the
+> order listed in PROGRESS.md. For each finished feature: implement
+> it, write strict unit tests for it and run them until they pass,
+> then verify it in a real browser with playwright-cli — desktop
+> (1280px) and mobile (360px), light and dark, every state
+> (empty/loading/filled/error), console clean — judged against
+> industrial design best practice. Fix whatever looks off. Then
+> commit the feature, tick it off in PROGRESS.md, and continue with
+> the next task. Only stop when every task in PLAN.md is done, green,
+> and committed.
 
-Then judge the design on real pages instead of sketches:
+The per-feature loop this sets in motion:
 
-- Do the pages look like the mockup?
-- Do the empty, loading, and filled states all exist?
-- Is the flow between pages natural?
+1. **Implement** the feature from `PLAN.md` — all pages and wiring for
+   that task, design included (your design, or beUI if that's the
+   default recorded in the plan).
+2. **Unit-test it, strictly.** Schema, routes, validation, data flow —
+   the tests are the objective proof the feature works; they run until
+   green before anything else happens.
+3. **Verify it in a real browser** with playwright-cli: desktop and
+   mobile widths, light and dark, empty/loading/filled states, clean
+   console. The agent looks at its own work the way a user will, and
+   fixes what an industrial-standard eye would flag — cramped mobile
+   layouts, wrong contrast, dead space, broken states.
+4. **Commit the feature** and tick it in `PROGRESS.md` with how it was
+   proven — a checkpoint you can roll back to.
+5. **Continue to the next task.** No prompt per slice, no manual
+   review in between. The only interruptions are genuine spec
+   ambiguities, which the agent records in `PLAN.md` as assumptions
+   (vetoable) instead of stalling.
 
-Iterate until **you are personally satisfied with every single page** —
-this is the cheapest time to change things. There's no schema, no
-migration, no route logic to rework when you move a button or rename a
-field. Don't wire the backend until every page feels right to you.
-
-Design is the only thing that needs your judgment — it's subjective.
-There's no right or wrong layout, only one you like. So this phase is
-the only one where you review manually.
-
-## Wire the backend (automated tests)
-
-Only when the design is final, wire the pages to the backend:
-
-> The design is done. Now replace the dummy data with real data — add
-> the database schema, migrations, and routes so the pages read and
-> write for real.
-
-The wiring phase needs **no manual review** — unlike design, backend
-logic is objectively right or wrong, and that's exactly what automated
-verification is for. The agent writes strict unit tests for the wiring
-(schema, routes, validation, data flow) and runs them until they pass:
-
-> Make the unit tests strict — cover the schema, every route, and
-> validation. The wiring isn't done until the tests pass.
-
-Same pages, same design — the agent just swaps the dummy data for real
-queries, and the tests prove it works. Manual review for the subjective
-part (design), automated tests for the objective part (wiring).
-
-## Work in slices, then ship
-
-Build one slice at a time — not the whole app in one prompt:
-
-> Read PLAN.md and build the next slice. When it works, commit it.
-
-After each verified slice, the agent commits — a checkpoint you can
-roll back to. A plan with several slices produces several commits.
-
-When the slices are done, the agent verifies everything is green —
-typecheck, tests, browser console — and the app is ready to ship:
-
-> Run the full checks and confirm everything passes.
+Your review points move to where they are cheapest: the spec (before
+the build), the design choice (before the build), and the commit
+history (after). Rollback is `git revert` of one feature commit, not a
+meeting.
 
 ## The plan evolves
 
 As you build, you'll realize the plan missed something — a field, a
-behavior, a page. Tell the agent what changed, and it updates `PLAN.md`:
+behavior, a page. The order matters: **spec first, execution second.**
 
-> Bookmarks should also show the domain. Update PLAN.md and continue
-> from where you left off.
+> Bookmarks should also show the domain. Update PLAN.md — add it to
+> the spec and acceptance criteria — then add the task to PROGRESS.md
+> and continue from where you left off.
 
-The plan stays the source of truth. When it changes, the agent follows
-the update.
+`PLAN.md` stays the source of truth: when it changes, the code follows.
+`PROGRESS.md` only ever reflects it. The moment "progress" quietly
+redefines scope, the two files have swapped jobs — and the plan stops
+meaning anything.
 
 ## What's next
 
