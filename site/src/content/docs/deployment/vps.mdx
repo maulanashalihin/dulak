@@ -30,7 +30,7 @@ for HTTPS (Cloudflare, Caddy, or Nginx). This guide targets Ubuntu
 ## Architecture
 
 ```
-Internet → Cloudflare edge (TLS) → [tunnel | origin rule → VPS:4000]
+Internet → Cloudflare edge (TLS) → [origin rule → VPS:4000]
                                      └→ bun run src/index.ts
                                           └→ SQLite + uploads in /opt/dulak/data
 ```

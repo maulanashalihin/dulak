@@ -171,6 +171,6 @@ For HTTPS, put a reverse proxy in front — same setup as bare-metal:
 
 → **[Reverse proxy guide](/deployment/reverse-proxy/)**
 
-If your proxy runs on the same server (Caddy, Nginx, Cloudflare Tunnel),
+If your proxy runs on the same server (Caddy or Nginx),
 change the port mapping in `docker-compose.yml` to `"127.0.0.1:4000:4000"`
 so port 4000 is not exposed publicly.
