@@ -8,7 +8,10 @@ Dulak is a production-grade full-stack boilerplate running entirely on **Bun**:
 - **Hono 4.x** — HTTP layer, served via `Bun.serve`
 - **bun:sqlite** — synchronous, zero-ORM database
 - **Inertia v3** — server-driven UI with in-process SSR (React 19, Svelte 5, or Vue 3)
-- **Bun >= 1.4** — runtime, bundler, and test runner
+- **Bun >= 1.4 (1.5 recommended)** — runtime, bundler, and test runner.
+  Use Bun 1.5 where you can: AOT binary builds (`bun compile`)
+  require it, and its `bun check` targets TypeScript 7.1. Older Bun
+  still runs the app (JIT mode) fine.
 
 The name is the philosophy — *dulak* is the Banjar word for **bored**. Every
 choice favors the next maintainer, human or AI agent, over cleverness:
@@ -22,7 +25,7 @@ discoverability as a contract.
 - Resumable uploads (tus protocol v1) — demonstrated by the avatar upload
 - Versioned SQL migrations applied at startup
 - Rate limiting, CSRF, security headers, batched request logging, gzip, Prometheus metrics
-- 67-test E2E suite (`bun test --isolate`)
+- 91-test E2E suite (`bun test --isolate`)
 - Multi-stage Docker, CI, graceful shutdown
 - Templates: React, Svelte 5, and Vue 3 clients with Tailwind CSS v4
 
