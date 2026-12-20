@@ -105,17 +105,22 @@ Steps:
        `linux/arm64`).
      - Build in a Linux container matching that arch, from
        the local project root:
-       `docker run --rm --platform linux/<arch> -v "$PWD:/app" -w /app oven/bun:1.5 sh -c 'bun install --frozen-lockfile && bun run build && bun compile src/index.ts --outfile server'`
-       (warnings during compile, e.g. unresolved optional
-       dynamic imports inside dependencies, are not failures;
-       a non-zero exit is. This creates a `server` binary in
-       the local tree — add `server` to .gitignore.)
+       `docker run --rm --platform linux/<arch> -v "$PWD:/app" -w /app oven/bun:1.5 sh -c 'bun install --frozen-lockfile && bun run scripts/compile.ts server'`
+       (`scripts/compile.ts` builds the client assets, embeds
+       `dist/` into the binary through a Bun.build plugin, and
+       compiles with code generation from strings disallowed
+       (strict). Warnings during compile, e.g. unresolved
+       optional dynamic imports inside dependencies, are not
+       failures; a non-zero exit is. This creates a `server`
+       binary in the local tree — `/server` is gitignored.)
      - If Docker is unavailable locally, fall back to
        building ON the server in a throwaway clone (/tmp
        dir): install Bun there temporarily (verify `bun
        --version` prints 1.5.0 or newer before compiling;
-       `bun upgrade` if it is older), clone, same three
-       commands, take the binary, then delete the temp clone.
+       `bun upgrade` if it is older), clone, run
+       `bun install --frozen-lockfile && bun run
+       scripts/compile.ts server`, take the binary, then
+       delete the temp clone.
        Never leave the temp clone or a build-time Bun install
        as the runtime path — the systemd unit in step 5 runs
        only the binary.
@@ -129,13 +134,12 @@ Steps:
        verify the hash matches (`sha256sum` local vs server),
        then `cp /tmp/<service>-server <install path>/server`
        and `chmod 755`.
-     - REQUIRED today: migrations are embedded in the binary
-       (text imports in src/server/migrations.ts), but `dist/`
-       is still read from disk at startup (it only drops out
-       once assets are embedded in code too). Sync `dist/`
-       alongside the binary, fondasi `web/static` style:
-       `rsync -az dist/ <target>:<install path>/` (scp -r is
-       fine too).
+     - The binary is self-contained: compiled code, embedded
+       migrations (text imports), and embedded `dist/` assets.
+       Outside it live only `.env` (step 4, injected via
+       systemd EnvironmentFile in step 5) and the `data/`
+       directory created above — no dist sync, no clone, no
+       Bun runtime on the server.
 4. Copy .env.example to .env at the install path and change
    these three lines:
    - PORT=<the port you chose>
