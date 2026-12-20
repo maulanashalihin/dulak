@@ -181,10 +181,10 @@ describe("assets", () => {
 		expect(await res.text()).toBe("hello");
 	});
 
-	it("manifestExists reports a boolean; loadManifest parses or throws", () => {
-		expect(typeof manifestExists()).toBe("boolean");
+	it("manifestExists reports a boolean; loadManifest parses or throws", async () => {
+		expect(typeof (await manifestExists())).toBe("boolean");
 		try {
-			const manifest = loadManifest();
+			const manifest = await loadManifest();
 			expect(typeof manifest.version).toBe("string");
 		} catch (e) {
 			expect(String(e)).toMatch(/manifest|ENOENT/i);

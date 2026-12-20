@@ -78,9 +78,24 @@ export async function buildClientAssets(): Promise<void> {
 	console.log(`Built client assets → dist/ (version ${assets.version})`);
 }
 
-export const manifestExists = (): boolean => existsSync(MANIFEST_PATH)
+// AOT builds embed dist/ via the scripts/compile.ts plugin, which
+// claims this specifier before the placeholder file resolves. JIT
+// runs load the empty placeholder and fall through to disk below.
+let embeddedPromise:
+	| Promise<{ manifest: InertiaAssets | null; files: Record<string, string> } | null>
+	| undefined;
+function loadEmbedded() {
+	embeddedPromise ??= import("./embedded-assets").catch(() => null);
+	return embeddedPromise;
+}
 
-export function loadManifest(): InertiaAssets {
+export async function manifestExists(): Promise<boolean> {
+	return (await loadEmbedded())?.manifest != null || existsSync(MANIFEST_PATH);
+}
+
+export async function loadManifest(): Promise<InertiaAssets> {
+	const embedded = await loadEmbedded();
+	if (embedded?.manifest) return embedded.manifest;
 	const raw = readFileSync(MANIFEST_PATH, "utf8");
 	try {
 		return JSON.parse(raw) as InertiaAssets;
@@ -98,13 +113,14 @@ const CONTENT_TYPES: Record<string, string> = {
 /** Serves /assets/* from dist/assets with long-lived caching (hashed names). */
 export async function serveAsset(relPath: string | undefined): Promise<Response> {
   if (!relPath || relPath.includes('..')) return new Response('Not found', { status: 404 })
+  const ext = relPath.slice(relPath.lastIndexOf('.'))
+  const headers = {
+    'content-type': CONTENT_TYPES[ext] ?? 'application/octet-stream',
+    'cache-control': 'public, max-age=31536000, immutable',
+  }
+  const embeddedText = (await loadEmbedded())?.files[relPath]
+  if (embeddedText !== undefined) return new Response(embeddedText, { headers })
   const file = Bun.file(`${ASSETS_DIR}/${relPath}`)
   if (!(await file.exists())) return new Response('Not found', { status: 404 })
-  const ext = relPath.slice(relPath.lastIndexOf('.'))
-  return new Response(file, {
-    headers: {
-      'content-type': CONTENT_TYPES[ext] ?? 'application/octet-stream',
-      'cache-control': 'public, max-age=31536000, immutable',
-    },
-  })
+  return new Response(file, { headers })
 }
