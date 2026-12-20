@@ -47,6 +47,9 @@ export const config = {
 	 *  shell and let the client render (faster boot, no react-dom/server cost). */
 	ssr: process.env.SSR !== "false",
 	port: Number(pick(process.env.PORT, "4000")),
+	/** Bind address handed to Bun.serve. Empty keeps Bun's default (all
+	 *  interfaces); set HOST=127.0.0.1 behind a same-host reverse proxy. */
+	host: process.env.HOST ?? "",
 	/** Absolute base URL — used for email links and OAuth redirect URIs. */
 	appUrl: pick(process.env.APP_URL, "http://localhost:4000").replace(
 		/\/+$/,

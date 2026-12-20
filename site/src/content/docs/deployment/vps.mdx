@@ -168,7 +168,7 @@ only — the shipped binary needs no Bun at runtime, and JIT mode
 keeps working on Bun >=1.4:
 
 ```bash
-docker run --rm --platform linux/amd64 -v "$PWD:/app" -w /app oven/bun:1.5 \
+docker run --rm --platform linux/amd64 -v "$PWD:/app" -w /app oven/bun:1.5@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 \
   sh -c 'bun install --frozen-lockfile && bun run scripts/compile.ts server'
 ```
 
