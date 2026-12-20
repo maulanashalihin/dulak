@@ -75,7 +75,11 @@ src/
 
 3. **All SQL lives in `db.ts`** as prepared statements created at module
    load (`db.query(...)`). Schema changes are new numbered files
-   `migrations/000N_*.sql`; never edit an applied migration. Keep `db.ts`
+   `migrations/000N_*.sql`; never edit an applied migration — and
+   register each new file's text import in `src/server/migrations.ts`
+   (`MIGRATIONS`, filename order): migrations are embedded in the
+   process, not read from disk, so an unregistered file never runs.
+   Keep `db.ts`
    a single file — one coherent module reads better than a tree of small
    domain files; reconsider splitting by domain only past ~600–800 lines.
 
