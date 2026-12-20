@@ -76,9 +76,10 @@ what has to live on the server.
   — within ~10%). Updates are a binary swap: build locally, ship,
   keep the previous binary for rollback.
 
-One caveat that applies today: migrations are embedded in the AOT
-binary, but `dist/` is still synced alongside it until assets are
-embedded in code too — the prompt handles that sync for you.
+The AOT binary is self-contained — code, migrations, and client
+assets are all embedded at build time (`scripts/compile.ts`), and
+it is compiled with code generation from strings disallowed. Only
+`.env` and the data directory live outside the binary.
 
 **Rule of thumb:** pick **JIT** unless you have a reason not to —
 it is the simpler, default path. Pick **AOT** if you want
@@ -186,7 +187,7 @@ and either kill it or change the PORT in .env to 4001.
 The /health endpoint is returning a non-200 status. Check the
 service logs (journalctl -u <name>) and fix the issue. In AOT
 mode, also confirm the binary at the install path is the new
-build (hash check) and that dist/ was synced
+build (hash check)
 alongside it.
 ```
 

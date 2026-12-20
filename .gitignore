@@ -17,3 +17,5 @@ data/uploads/
 .svelte-check/
 site/.astro/
 coverage/
+*.tsbuildinfo
+/server

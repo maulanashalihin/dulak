@@ -18,11 +18,11 @@ import { db } from "./server/db";
 import net from "node:net";
 
 const isProd = process.env.NODE_ENV === "production";
-if (!isProd || !manifestExists()) {
+if (!isProd || !(await manifestExists())) {
 	await buildClientAssets();
 }
 
-const assets = loadManifest();
+const assets = await loadManifest();
 
 /**
  * Dev-only: find the first free port starting from `start`, probing up to
