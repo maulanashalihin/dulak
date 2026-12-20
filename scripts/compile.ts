@@ -52,6 +52,10 @@ const result = await Bun.build({
   entrypoints: ['src/index.ts'],
   compile: {
     outfile,
+    // Bun.build's compile defaults to a bytecode bundle (aot: false);
+    // the AOT compiler is opt-in here and only builds for the host
+    // platform, hence the Linux container in the deploy prompts.
+    aot: true,
     disallowCodeGenerationFromStrings: 'strict',
   },
   plugins: [embedAssets],
