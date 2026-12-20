@@ -1,5 +1,5 @@
 /**
- * gzip compression middleware — scoped to static assets and SSR HTML only.
+ * Brotli/gzip compression middleware — scoped to static assets and SSR HTML only.
  *
  * JSON/API responses are deliberately NOT compressed: they are small in this
  * app (< 1KB Inertia payloads), and transforming parsed-data responses is
@@ -15,24 +15,31 @@
  * Skips HEAD, bodiless/204/206/304, already-encoded responses, and bodies
  * below the threshold; sets Vary: Accept-Encoding.
  */
-import { gzip } from "node:zlib";
+import { brotliCompress, constants, gzip } from "node:zlib";
 import { promisify } from "node:util";
 import type { Context, Next } from "hono";
 import type { AppEnv } from "./inertia-middleware";
 
 const gzipAsync = promisify(gzip);
+// Quality 5: much smaller than gzip on text bundles without the
+// per-request CPU cost of the default quality 11 (Bun 1.5's Rust
+// encoders make both paths fast; see bun.com/blog/bun-v1.5).
+const brotliAsync = promisify(brotliCompress);
+const BROTLI_OPTIONS = {
+	params: { [constants.BROTLI_PARAM_QUALITY]: 5 },
+} as const;
 
 const THRESHOLD_BYTES = 1024;
 const IS_HTML = /^text\/html/;
 
-/** True when the client's Accept-Encoding includes gzip (or *). */
-function acceptsGzip(header: string | undefined): boolean {
+/** True when Accept-Encoding allows `encoding` (explicit token or *). */
+function accepts(header: string | undefined, encoding: "br" | "gzip"): boolean {
 	const tokens = (header ?? "")
 		.toLowerCase()
 		.split(",")
 		.map((t) => t.trim());
-	const gzip = tokens.find((t) => t.startsWith("gzip"));
-	if (gzip) return !gzip.includes("q=0");
+	const token = tokens.find((t) => t.startsWith(encoding));
+	if (token) return !token.includes("q=0");
 	return tokens.some((t) => t === "*" || t.startsWith("*;"));
 }
 
@@ -49,7 +56,9 @@ export const compress = () => async (c: Context<AppEnv>, next: Next) => {
 	if (!c.req.path.startsWith("/assets/") && !IS_HTML.test(type)) return;
 	// Uploaded bytes have attacker-declared content-types; never transform.
 	if (c.req.path.startsWith("/uploads/")) return;
-	if (!acceptsGzip(c.req.header("accept-encoding"))) return;
+	const acceptEncoding = c.req.header("accept-encoding");
+	const useBrotli = accepts(acceptEncoding, "br");
+	if (!useBrotli && !accepts(acceptEncoding, "gzip")) return;
 
 	const buf = Buffer.from(await res.arrayBuffer());
 	// Reading the body CONSUMES it — every path below must rebuild the
@@ -60,7 +69,9 @@ export const compress = () => async (c: Context<AppEnv>, next: Next) => {
 		c.res = new Response(new Uint8Array(buf), res);
 		return;
 	}
-	const compressed = await gzipAsync(buf);
+	const compressed = useBrotli
+		? await brotliAsync(buf, BROTLI_OPTIONS)
+		: await gzipAsync(buf);
 	if (compressed.byteLength >= buf.byteLength) {
 		// not worth it
 		c.res = new Response(new Uint8Array(buf), res);
@@ -73,7 +84,7 @@ export const compress = () => async (c: Context<AppEnv>, next: Next) => {
 	} else if (!vary) {
 		res.headers.set("vary", "Accept-Encoding");
 	}
-	res.headers.set("content-encoding", "gzip");
+	res.headers.set("content-encoding", useBrotli ? "br" : "gzip");
 	res.headers.delete("content-length");
 	c.res = new Response(new Uint8Array(compressed), res);
 };

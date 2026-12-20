@@ -179,15 +179,16 @@ sudo apt install -y sqlite3        # on the server: backups + data SQL (no Bun r
 mkdir -p /opt/dulak/data/uploads   # on the server
 scp server root@your-server-ip:/opt/dulak/server
 chmod 755 /opt/dulak/server        # on the server
-rsync -az migrations/ dist/ root@your-server-ip:/opt/dulak/
+rsync -az dist/ root@your-server-ip:/opt/dulak/
 ```
 
-The `migrations/` + `dist/` sync is **required today**: `bun compile`
-embeds code only, and the app still reads those from disk at startup.
-Until they are embedded in code, the binary is not yet a single-file
-deploy — only the `.env` (via `EnvironmentFile`, since a compiled
-binary does not read `.env` itself), the SQLite file, and uploads
-live outside it permanently.
+The `dist/` sync is **required today**: migrations are embedded in
+the binary (text imports in `src/server/migrations.ts`), but the
+app still reads `dist/` (asset manifest + bundles) from disk at
+startup. Until assets are embedded in code too, the binary is not
+yet a single-file deploy — only the `.env` (via `EnvironmentFile`,
+since a compiled binary does not read `.env` itself), the SQLite
+file, and uploads live outside it permanently.
 
 **Unit:** identical to the JIT unit above except the `ExecStart`
 line becomes:
@@ -199,11 +200,12 @@ ExecStart=/opt/dulak/server
 ```
 
 **Updates:** rebuild locally, `scp` the binary over, keep the old
-one as `/opt/dulak/server.prev`, sync `migrations/` + `dist/`, restart,
+one as `/opt/dulak/server.prev`, sync `dist/`, restart,
 verify `/health` **and** `/` (the latter proves the compiled bundle
 loads the synced `dist/` manifest). Rollback is swapping
-`server.prev` back (plus restoring the previous `migrations/` +
-`dist/` snapshot if they changed). `prompts/update-systemd.md`
+`server.prev` back (plus restoring the previous `dist/` snapshot
+if it changed; migrations ride inside each binary).
+`prompts/update-systemd.md`
 (`DEPLOY_MODE=aot`) automates exactly this flow, including the
 pre-migration DB backup gate.
 
@@ -230,7 +232,7 @@ Common causes:
 - **AOT: `Permission denied` / `Exec format error` on start** — the
   binary is not executable (`chmod 755`), was built for the wrong
   architecture (rebuild with a `--platform` matching the server's
-  `uname -m`), or `migrations/`/`dist/` were not synced alongside it.
+  `uname -m`), or `dist/` was not synced alongside it.
 - **`EADDRINUSE: Port 4000`** — another process is using port 4000. Find
   it: `ss -tlnp | grep 4000`. Kill it or change `PORT` in `.env`.
 
@@ -285,6 +287,6 @@ to create the `-wal` and `-shm` files alongside the database.
 - **Backup:** `data/app.sqlite` + `data/uploads` (the uploads directory).
 - **Compiled-binary alternative:** see
   [Alternative runtime: AOT compiled binary](#alternative-runtime-aot-compiled-binary)
-  above. Until migrations/assets are embedded in code, the binary
-  still needs `migrations/` and `dist/` synced next to it — it is not
+  above. Migrations are embedded in the binary; until assets are
+  embedded too, it still needs `dist/` synced next to it — it is not
   yet a single-file deploy.
