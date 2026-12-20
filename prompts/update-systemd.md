@@ -120,7 +120,7 @@ Read deploy.env, then update the app:
    - Warm-up so the first real visitor never pays it: hit `/`
      plus your 2–3 slowest/key pages via localhost (find them
      by `durationMs` in the request logs). In aot mode `/`
-     returning 200 also proves the new binary loads the synced
+     returning 200 also proves the new binary loads the embedded
      dist/ manifest correctly.
    - Spot-check 1–2 key pages on the real domain (status 200 +
      one content marker each, e.g. a headline on `/`, a
