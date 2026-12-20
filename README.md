@@ -309,9 +309,12 @@ docker compose up -d --build
 - `./data` volume keeps the SQLite database across restarts; healthcheck hits
   `/health`.
 
-Alternatives: `bun build --compile` for a single binary, or plain
-`bun run start` behind your process supervisor (it handles SIGTERM
-gracefully).
+Alternatives: plain `bun run start` behind your process supervisor
+(it handles SIGTERM gracefully), or — on a bare VPS with systemd —
+the AOT compiled binary (`bun compile`, needs Bun 1.5.0+ to build;
+see `prompts/deploy-systemd.md`). Note older Bun's
+`bun build --compile` produces bytecode executables that still run
+on the JIT, not AOT binaries.
 
 ## Styling
 
