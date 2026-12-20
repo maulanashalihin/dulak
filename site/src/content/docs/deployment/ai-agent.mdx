@@ -84,7 +84,9 @@ it is compiled with code generation from strings disallowed. Only
 **Rule of thumb:** pick **JIT** unless you have a reason not to —
 it is the simpler, default path. Pick **AOT** if you want
 fondasi-style binary deploys: no Bun runtime on the server, fast
-cold starts, and a single immutable artifact per release.
+cold starts, and a single immutable artifact per release. For the
+measurements and the live deploy test behind this rule, see
+[JIT by default, AOT when you ship a binary](/blog/jit-by-default-aot-when-you-ship-a-binary/).
 
 ### Steps
 

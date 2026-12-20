@@ -1,0 +1,83 @@
+---
+title: "JIT by default, AOT when you ship a binary"
+description: "Bun 1.5 can compile Dulak ahead of time into a self-contained binary. We measured both modes, deployed the AOT build to a VPS with no Bun installed, and still kept JIT as the default. Here is why."
+date: 2026-12-20
+authors:
+  - maulana
+tags:
+  - bun
+  - deployment
+  - architecture
+excerpt: "Bun 1.5 can compile Dulak ahead of time into a self-contained binary. We measured both modes, deployed the AOT build to a VPS with no Bun installed, and still kept JIT as the default. Here is why."
+---
+
+Bun 1.5's headline feature is an ahead-of-time compiler: `bun compile` turns TypeScript and JavaScript into native machine code at build time. Dulak runs entirely on Bun, so the obvious question followed immediately — should the default deployment now ship a compiled binary instead of running the source with JIT?
+
+We tested both modes locally and deployed the AOT build to a real VPS with no Bun installed. The AOT build worked. It embedded the migrations and client assets, applied every migration from an empty directory, and served health, home, login, and hashed assets correctly. Strict code generation did not break registration, login, password verification, or SSR.
+
+We still kept JIT as the default. This post explains the measurements and the architectural reason behind that choice.
+
+## Same app, different compile time
+
+Both modes run the same Dulak code under systemd. The difference is when compilation happens and what has to live on the server.
+
+**JIT (Just-In-Time)** is Bun's normal mode. The server has Bun and a source clone. Bun executes the TypeScript directly and compiles hot paths to machine code after observing them at runtime. That warm-up cost is real, but a long-lived server amortizes it quickly. The JIT also sees actual runtime values, which lets it specialize for them.
+
+**AOT (Ahead-Of-Time)** moves compilation to build time. `bun compile` type-checks the program, uses the types it can prove, and emits native code. Where a runtime value does not match the inferred type — for example data coming from `JSON.parse` — the generated code takes a guarded, slower path instead of trusting the annotation blindly. Nothing is parsed or JIT-warmed on first request, but the compiler cannot use runtime profiles that do not exist yet.
+
+## What we measured on Dulak
+
+Local measurements on Apple silicon, using the production Dulak server:
+
+| Workload | JIT | AOT |
+| --- | ---: | ---: |
+| Cold start to `/health` 200 | 150 ms | **46 ms** |
+| Idle RSS | 85 MB | **36 MB** |
+| Warm throughput, `GET /health` | **82,081 req/s** | 75,127 req/s |
+
+Cold start is the median of seven interleaved starts, measured by polling `/health` every 20 ms, so treat the last few milliseconds as resolution noise. The throughput run sent 5,000 loopback requests at concurrency 32; the run-to-run ranges overlapped, so "JIT slightly ahead when warm" is a direction, not a precise law.
+
+For short-lived processes the picture reverses more strongly. Type-checking this repository with TypeScript 6 took about 1,206 ms under JIT and 619 ms after AOT compilation; TypeScript 7's native Go binary took 307 ms on the same tree. A server that runs for weeks is not a short-lived process, which is why cold start is only one part of the decision.
+
+## The cross-compile constraint
+
+The constraint most likely to surprise a macOS developer is real and easy to verify:
+
+```text
+$ bun compile hello.ts --target=bun-linux-x64
+error: bun compile can't cross-compile. It only builds for the platform it runs on
+```
+
+Bun can cross-compile a standalone executable from macOS using `--no-aot` or `bun build --compile --target=bun-linux-x64`, and we verified that it produces an x86-64 ELF. That binary, however, is a bytecode bundle carrying the target Bun runtime. It still executes with the JIT. It is a legitimate deployment format, but it is not the AOT binary whose startup and memory numbers appear above.
+
+Our AOT builds therefore run inside a Linux container matching the server architecture. On this Apple silicon machine that meant an emulated `linux/amd64` container for an x86_64 VPS. The build worked, but "compile on my laptop" in the AOT case quietly means "run a Linux build environment somewhere".
+
+## What changed in Dulak for Bun 1.5
+
+- **Brotli first, gzip second.** The compression middleware now negotiates `br` before `gzip`, honors `q=0`, uses Brotli quality 5, and keeps the existing scope: SSR HTML and versioned assets only.
+- **Migrations are embedded.** SQL files are imported as text and registered in filename order. The runner no longer depends on the process working directory, and the same code path works inside the compiled binary. A new migration must be registered next to its file; the file header says so.
+- **Assets can be embedded too.** `scripts/compile.ts` builds client assets, uses a Bun.build plugin to substitute the embedded-assets module with the built manifest and file contents, and compiles with `disallowCodeGenerationFromStrings: "strict"`. Plain `bun run`, development, and tests load an empty placeholder and continue reading `dist/` from disk.
+- **`bun check -i` for faster loops.** Incremental checking reuses prior results; on this tree a no-change run dropped from roughly 243 ms to a few milliseconds. Full `tsc` remains available as an independent checker.
+
+## The live deploy test
+
+For the server test we built from a clean archive of the committed tree inside `oven/bun:1.5` with `--platform linux/amd64`. The resulting ELF binary was 96 MB with the four assets from a clean dist build. Its SHA-256 matched on the laptop and the VPS before installation.
+
+The VPS was Ubuntu 24.04 x86_64 with SQLite already present and no Bun executable. We installed only the binary at `/opt/dulak/server`, an `.env` file, and a systemd unit whose `ExecStart` points at the binary. The journal showed all five migrations applied by the binary itself. External checks then returned 200 for `/health`, `/`, the embedded JavaScript bundle, and `/login`.
+
+That test instance was removed after verification. It proved the first-deploy path, not an AOT update cycle on that server and not Linux load behavior. Those remain unproven by this test and should not be silently upgraded to claims.
+
+## Why the default stays JIT
+
+Dulak is not primarily a finished binary product. It is a template other developers clone and modify. That changes what "default" has to optimize for.
+
+JIT has exact dev/prod parity: the same source path runs locally, in Docker, in tests, and on the server. Users can add arbitrary dependencies without discovering only in production that one of them generates code at runtime and collides with strict AOT settings. The source tree stays inspectable, stack traces stay familiar, and rollback is a known commit. There is also no build matrix to own: clone, install from the lockfile, build assets, restart.
+
+AOT is the better default for a different owner: an operator deploying their own service with a Linux build environment, repeated binary swaps, previous-binary rollback, constrained memory, or frequent cold starts. That is the Fondasi-style pattern, and Dulak's prompts support it deliberately as an opt-in mode.
+
+So the rule is simple:
+
+- **Pick JIT** when you are developing or modifying a Dulak application, or when you are unsure.
+- **Pick AOT** when one team builds and operates the same service, can run the build on the target platform, and values a single immutable artifact over source-level deployment.
+
+Bun 1.5 made AOT a real deployment option for Dulak. It did not make source deployment obsolete — and for a boilerplate whose users will change the code, that distinction is the architecture.
