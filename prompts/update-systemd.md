@@ -37,17 +37,15 @@ Read deploy.env, then update the app:
        (files under `migrations/` = migration backup gate in
        step 2; files outside it = data SQL in step 4).
      - aot: locally, `git status --short` must be EMPTY and
-       `OLD` is DEPLOY_COMMIT from deploy.env. Migrations
-       changed = the local `migrations/` differs from the
-       synced copy on the server:
-       `rsync -avnc migrations/ <DEPLOY_SSH>:<DEPLOY_PATH>/migrations/`
-       (any output = changed; also run the same check for a
-       data SQL range locally:
-       `git diff --name-only $OLD HEAD -- '*.sql'` minus
-       `migrations/`. If DEPLOY_COMMIT is missing, ASK me
-       whether this deploy ships a data SQL file — never
-       guess.) Record the running binary's hash
-       (`sha256sum <DEPLOY_PATH>/server`) for rollback checks.
+       `OLD` is DEPLOY_COMMIT from deploy.env. Migrations are
+       embedded in the binary, so detect them locally:
+       `git diff --name-only $OLD HEAD -- '*.sql'` (files under
+       `migrations/` = migration backup gate in step 2; files
+       outside it = data SQL in step 4. If DEPLOY_COMMIT is
+       missing, ASK me whether this deploy ships migrations
+       or a data SQL file — never guess.) Record the running
+       binary's hash (`sha256sum <DEPLOY_PATH>/server`) for
+       rollback checks.
 2. Backup — ONLY if step 1 showed `migrations/*.sql` changes;
    code-only deploys skip this entirely:
    - Resolve the DB path from the server .env (default is
@@ -88,15 +86,15 @@ Read deploy.env, then update the app:
      compile warnings are not failures). Ship it fondasi-style:
      `scp server <DEPLOY_SSH>:/tmp/<service>-server.new` and
      verify the hash matches. Then on the server: snapshot the
-     currently synced runtime files for rollback
-     (`cp -r migrations migrations.prev; cp -r dist dist.prev`
-     — needed only until migrations/assets are embedded in
-     the binary), `sudo systemctl stop DEPLOY_SERVICE`,
+     currently synced assets for rollback
+     (`cp -r dist dist.prev` — needed only until assets are
+     embedded in the binary; migrations already are),
+     `sudo systemctl stop DEPLOY_SERVICE`,
      `sudo cp <DEPLOY_PATH>/server <DEPLOY_PATH>/server.prev`,
      `sudo cp /tmp/<service>-server.new <DEPLOY_PATH>/server.new`,
      `sudo mv <DEPLOY_PATH>/server.new <DEPLOY_PATH>/server`,
-     `chmod 755`, sync `migrations/` + `dist/`
-     (`rsync -az`), then `sudo systemctl start DEPLOY_SERVICE`.
+     `chmod 755`, sync `dist/` (`rsync -az`), then
+     `sudo systemctl start DEPLOY_SERVICE`.
 4. Data SQL — only if step 1 found a data `*.sql` file (one
    outside `migrations/`; migrations themselves never run
    manually, they apply at startup):
@@ -133,9 +131,9 @@ Read deploy.env, then update the app:
    - jit: `git checkout $OLD`, `bun install`, `bun run build`,
      restart, and re-verify.
    - aot: stop the service, `cp server.prev server` (verify
-     the hash recorded in step 1), restore the snapshot dirs
-     (`migrations.prev` → `migrations/`, `dist.prev` →
-     `dist/`), start, and re-verify.
+     the hash recorded in step 1; the old binary carries the
+     old migrations with it), restore the snapshot
+     (`dist.prev` → `dist/`), start, and re-verify.
    If migrations were applied and the DB/schema is suspect,
    code rollback is NOT enough in either mode: stop the
    service, restore the newest pre-update backup over the DB
