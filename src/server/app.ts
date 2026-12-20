@@ -85,7 +85,7 @@ export function createApp(assets: InertiaAssets) {
 
 	app.use(requestLogger);
 	app.use(checkOrigin);
-	// gzip-compress compressible responses (HTML/CSS/JS/JSON) above 1KB.
+	// Brotli/gzip-compress compressible responses (HTML/CSS/JS) above 1KB.
 	// Custom zlib-based middleware — hono's built-in needs the CompressionStream
 	// Web API, which is not reliably present in every Bun 1.3.14 context.
 	app.use(compress());

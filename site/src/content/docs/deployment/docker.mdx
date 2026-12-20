@@ -147,9 +147,9 @@ Alternatives outside Docker: the systemd paths in the
 [Linux VPS guide](/deployment/vps/) — JIT (`bun run start` behind
 systemd; it handles SIGTERM gracefully, draining in-flight
 requests and closing the DB) or the AOT compiled binary. Note the
-binary still needs `migrations/` + `dist/` synced alongside it
-until those are embedded in code — and building it needs Bun
-1.5.0+ (`bun compile` does not exist in older Bun).
+binary still needs `dist/` synced alongside it until assets are
+embedded in code too (migrations already are) — and building it
+needs Bun 1.5.0+ (`bun compile` does not exist in older Bun).
 
 ## Routine updates
 
