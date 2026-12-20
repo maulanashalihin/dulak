@@ -76,10 +76,9 @@ what has to live on the server.
   — within ~10%). Updates are a binary swap: build locally, ship,
   keep the previous binary for rollback.
 
-One caveat that applies today: `bun compile` embeds code only, so
-`migrations/` and `dist/` are still synced alongside the AOT
-binary until they are embedded in code — the prompt handles that
-sync for you.
+One caveat that applies today: migrations are embedded in the AOT
+binary, but `dist/` is still synced alongside it until assets are
+embedded in code too — the prompt handles that sync for you.
 
 **Rule of thumb:** pick **JIT** unless you have a reason not to —
 it is the simpler, default path. Pick **AOT** if you want
@@ -187,7 +186,7 @@ and either kill it or change the PORT in .env to 4001.
 The /health endpoint is returning a non-200 status. Check the
 service logs (journalctl -u <name>) and fix the issue. In AOT
 mode, also confirm the binary at the install path is the new
-build (hash check) and that migrations/ and dist/ were synced
+build (hash check) and that dist/ was synced
 alongside it.
 ```
 

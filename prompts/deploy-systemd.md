@@ -129,12 +129,13 @@ Steps:
        verify the hash matches (`sha256sum` local vs server),
        then `cp /tmp/<service>-server <install path>/server`
        and `chmod 755`.
-     - REQUIRED today: `bun compile` embeds code only, and
-       the app still reads `migrations/` and `dist/` from
-       disk at startup (they only drop out once those are
-       embedded in code). Sync them alongside the binary,
-       fondasi `web/static` style: `rsync -az migrations/
-       dist/ <target>:<install path>/` (scp -r is fine too).
+     - REQUIRED today: migrations are embedded in the binary
+       (text imports in src/server/migrations.ts), but `dist/`
+       is still read from disk at startup (it only drops out
+       once assets are embedded in code too). Sync `dist/`
+       alongside the binary, fondasi `web/static` style:
+       `rsync -az dist/ <target>:<install path>/` (scp -r is
+       fine too).
 4. Copy .env.example to .env at the install path and change
    these three lines:
    - PORT=<the port you chose>
