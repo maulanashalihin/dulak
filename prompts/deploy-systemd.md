@@ -111,7 +111,7 @@ Steps:
        `node_modules` with Linux builds and dirty the tree):
        `git archive HEAD | tar -x -C "$(mktemp -d)"` (call the
        result `<stage>`), then
-       `docker run --rm --platform linux/<arch> -v "<stage>:/app" -w /app oven/bun:1.5 sh -c 'bun install --frozen-lockfile && bun run scripts/compile.ts server'`
+       `docker run --rm --platform linux/<arch> -v "<stage>:/app" -w /app oven/bun:1.5@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 sh -c 'bun install --frozen-lockfile && bun run scripts/compile.ts server'` (image digest-pinned so the build toolchain cannot drift with the moving `1.5` tag)
        (`scripts/compile.ts` builds the client assets, embeds
        `dist/` into the binary through a Bun.build plugin, and
        compiles with code generation from strings disallowed
@@ -175,8 +175,10 @@ Steps:
    rules, allow it for now (`sudo ufw allow <port>/tcp`). This
    blanket allow is interim only: the HTTPS follow-up locks it
    down (Cloudflare route: only Cloudflare ranges — step 9 of
-   prompts/setup-cloudflare.md; same-server Caddy/Nginx: bind
-   `HOST=127.0.0.1` instead and never open the app port).
+   prompts/setup-cloudflare.md; same-server Caddy/Nginx: instead
+   set `HOST=127.0.0.1` in the app's .env, restart the service,
+   confirm with `ss -tlnp` that it listens on 127.0.0.1:<port>,
+   and never open the app port in UFW).
 8. Verify: curl http://localhost:<port>/health should return 200.
    In aot mode ALSO curl http://localhost:<port>/ and expect
    200 — it proves the compiled bundle loads the embedded

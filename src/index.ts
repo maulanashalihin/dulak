@@ -78,6 +78,7 @@ if (!isProd) {
 
 const server = Bun.serve({
 	port,
+	...(config.host ? { hostname: config.host } : {}),
 	fetch: createApp(assets).fetch,
 });
 console.log(`Dulak boilerplate → http://localhost:${port}`);
