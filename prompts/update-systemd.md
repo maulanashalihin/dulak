@@ -76,11 +76,11 @@ Read deploy.env, then update the app:
      apply automatically at startup).
    - aot: build the new binary locally from the clean tree
      (same container build as prompts/deploy-systemd.md —
-     oven/bun:1.5 there is load-bearing: `bun compile`, the
+     the digest-pinned oven/bun:1.5 there is load-bearing: `bun compile`, the
      AOT compiler, needs Bun 1.5.0+; older Bun's
      `bun build --compile` bytecode mode is NOT aot —
      server arch from `uname -m` over SSH, `--platform
-     linux/<arch>`, oven/bun:1.5, `bun install
+     linux/<arch>`, oven/bun:1.5@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8, `bun install
      --frozen-lockfile && bun run scripts/compile.ts server`
      — the script builds assets, embeds `dist/` and the
      migrations into the binary, and compiles with strict
