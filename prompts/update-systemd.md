@@ -81,20 +81,18 @@ Read deploy.env, then update the app:
      `bun build --compile` bytecode mode is NOT aot —
      server arch from `uname -m` over SSH, `--platform
      linux/<arch>`, oven/bun:1.5, `bun install
-     --frozen-lockfile && bun run build && bun compile
-     src/index.ts --outfile server`; non-zero exit = STOP,
+     --frozen-lockfile && bun run scripts/compile.ts server`
+     — the script builds assets, embeds `dist/` and the
+     migrations into the binary, and compiles with strict
+     code-generation disallowed); non-zero exit = STOP,
      compile warnings are not failures). Ship it fondasi-style:
      `scp server <DEPLOY_SSH>:/tmp/<service>-server.new` and
-     verify the hash matches. Then on the server: snapshot the
-     currently synced assets for rollback
-     (`cp -r dist dist.prev` — needed only until assets are
-     embedded in the binary; migrations already are),
+     verify the hash matches. Then on the server:
      `sudo systemctl stop DEPLOY_SERVICE`,
      `sudo cp <DEPLOY_PATH>/server <DEPLOY_PATH>/server.prev`,
      `sudo cp /tmp/<service>-server.new <DEPLOY_PATH>/server.new`,
      `sudo mv <DEPLOY_PATH>/server.new <DEPLOY_PATH>/server`,
-     `chmod 755`, sync `dist/` (`rsync -az`), then
-     `sudo systemctl start DEPLOY_SERVICE`.
+     `chmod 755`, then `sudo systemctl start DEPLOY_SERVICE`.
 4. Data SQL — only if step 1 found a data `*.sql` file (one
    outside `migrations/`; migrations themselves never run
    manually, they apply at startup):
@@ -131,9 +129,9 @@ Read deploy.env, then update the app:
    - jit: `git checkout $OLD`, `bun install`, `bun run build`,
      restart, and re-verify.
    - aot: stop the service, `cp server.prev server` (verify
-     the hash recorded in step 1; the old binary carries the
-     old migrations with it), restore the snapshot
-     (`dist.prev` → `dist/`), start, and re-verify.
+     the hash recorded in step 1; the old binary carries its
+     code, migrations, and assets with it), start, and
+     re-verify.
    If migrations were applied and the DB/schema is suspect,
    code rollback is NOT enough in either mode: stop the
    service, restore the newest pre-update backup over the DB
