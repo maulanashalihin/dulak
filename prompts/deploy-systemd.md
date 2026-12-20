@@ -40,11 +40,13 @@ Steps:
    - GitHub repo: never ask me, and never accept a repo I
      supply at invocation — always derive it locally from
      this project root with `git remote get-url origin`
-     (https or git@github.com: owner/repo form), show me the
-     derived owner/repo, and clone via its canonical
-     https://github.com/owner/repo.git. If there is no usable
-     origin remote, STOP and tell me — do not ask me for a
-     repo and do not guess or clone from anywhere else.
+     (https or git@github.com: owner/repo form) and show me
+     the derived owner/repo. (Cloning happens only in jit
+     mode, step 3, via the canonical
+     https://github.com/owner/repo.git; aot mode derives the
+     install path from it and never clones on the server.)
+     If there is no usable origin remote, STOP and tell me —
+     do not ask me for a repo and do not guess.
    - SSH target: use the `user@host` I gave at invocation if
      any; otherwise ASK me "SSH ke server mana?
      (e.g. root@203.0.113.5)" and wait. Never infer it.
@@ -103,16 +105,20 @@ Steps:
      - Determine the server arch: `ssh <target> uname -m`
        (`x86_64` → `linux/amd64`; `aarch64`/`arm64` →
        `linux/arm64`).
-     - Build in a Linux container matching that arch, from
-       the local project root:
-       `docker run --rm --platform linux/<arch> -v "$PWD:/app" -w /app oven/bun:1.5 sh -c 'bun install --frozen-lockfile && bun run scripts/compile.ts server'`
+     - Build in a Linux container matching that arch, from a
+       staged clean copy of HEAD — NOT a direct mount of this
+       repo (`-v "$PWD:/app"` would overwrite the local
+       `node_modules` with Linux builds and dirty the tree):
+       `git archive HEAD | tar -x -C "$(mktemp -d)"` (call the
+       result `<stage>`), then
+       `docker run --rm --platform linux/<arch> -v "<stage>:/app" -w /app oven/bun:1.5 sh -c 'bun install --frozen-lockfile && bun run scripts/compile.ts server'`
        (`scripts/compile.ts` builds the client assets, embeds
        `dist/` into the binary through a Bun.build plugin, and
        compiles with code generation from strings disallowed
        (strict). Warnings during compile, e.g. unresolved
        optional dynamic imports inside dependencies, are not
-       failures; a non-zero exit is. This creates a `server`
-       binary in the local tree — `/server` is gitignored.)
+       failures; a non-zero exit is. This creates the `server`
+       binary in the staging dir — ship it from there.)
      - If Docker is unavailable locally, fall back to
        building ON the server in a throwaway clone (/tmp
        dir): install Bun there temporarily (verify `bun
@@ -124,13 +130,15 @@ Steps:
        Never leave the temp clone or a build-time Bun install
        as the runtime path — the systemd unit in step 5 runs
        only the binary.
-     - On the server: install sqlite3 (`apt-get install -y
-       sqlite3` or the distro equivalent) — mode aot has no
+     - On the server: install sqlite3 only if missing
+       (`command -v sqlite3 >/dev/null || { sudo apt-get update
+       && sudo apt-get install -y sqlite3; }`, or the distro
+       equivalent) — mode aot has no
        Bun runtime there, and updates need sqlite3 for
        backups and data SQL. Create `<install path>/data`
        (the DB lives at ./data/app.sqlite relative to the
        working directory; uploads at ./data/uploads).
-     - Ship it: `scp server <target>:/tmp/<service>-server`,
+     - Ship it: `scp <stage>/server <target>:/tmp/<service>-server`,
        verify the hash matches (`sha256sum` local vs server),
        then `cp /tmp/<service>-server <install path>/server`
        and `chmod 755`.
@@ -154,15 +162,24 @@ Steps:
    use package.json's "name" field: it is "dulak" in every scaffold,
    so two projects would overwrite one dulak.service. Create
    /etc/systemd/system/<service>.service with WorkingDirectory
-   set to the install path, running per mode:
+   set to the install path, running per mode. Include
+   `Type=simple`, `Restart=always`, and `RestartSec=3` in
+   `[Service]` for both modes (plus `Description`/
+   `After=network.target` in `[Unit]` and
+   `WantedBy=multi-user.target` in `[Install]`):
    - jit: `bun run src/index.ts` (as before).
    - aot: ExecStart=<install path>/server, plus
      EnvironmentFile=<install path>/.env.
 6. Enable and start the service.
-7. If the port is not in UFW rules, allow it: sudo ufw allow <port>/tcp.
+7. Firewall: if UFW is installed and the port is not in its
+   rules, allow it for now (`sudo ufw allow <port>/tcp`). This
+   blanket allow is interim only: the HTTPS follow-up locks it
+   down (Cloudflare route: only Cloudflare ranges — step 9 of
+   prompts/setup-cloudflare.md; same-server Caddy/Nginx: bind
+   `HOST=127.0.0.1` instead and never open the app port).
 8. Verify: curl http://localhost:<port>/health should return 200.
    In aot mode ALSO curl http://localhost:<port>/ and expect
-   200 — it proves the compiled bundle loads the synced
+   200 — it proves the compiled bundle loads the embedded
    dist/ manifest correctly.
 9. Save these eight lines to a file called `deploy.env` in my local
    project root (NOT on the server) and add it to .gitignore.
