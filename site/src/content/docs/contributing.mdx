@@ -17,7 +17,7 @@ convention rules (a condensed version is on the
 
 ```bash
 bun run typecheck
-bun run lint         # = biome lint src tests scripts create-dulak
+bun run lint         # = bun lint src tests scripts create-dulak (built-in)
 bun run test         # = bun test --isolate — NEVER plain bun test
 ```
 
@@ -26,9 +26,9 @@ bun run test         # = bun test --isolate — NEVER plain bun test
   closes the DB in `afterAll` as if process-isolated.
 - Typecheck only covers `src/` and `scripts/` — template branches use
   `svelte-check` / `vue-tsc` instead.
-- Biome lints `.ts`/`.js` across all branches. Vue SFCs (`.vue`) are
-  natively supported; Svelte SFCs (`.svelte`) are excluded (false positives
-  on reactive `$:` syntax) — `svelte-check` covers those.
+- `bun lint` (built into Bun 1.5; rules configured in `bunfig.toml` under
+  `[lint]`) lints `.ts`/`.js` across all branches. It does not parse Vue or
+  Svelte SFCs — `svelte-check` / `vue-tsc` cover those templates.
 
 ## Committing
 

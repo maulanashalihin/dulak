@@ -12,11 +12,11 @@
 import { createHash } from "node:crypto";
 import { compileScript, compileTemplate, parse } from "@vue/compiler-sfc";
 
-export function vuePlugin() {
+export function vuePlugin(): Bun.BunPlugin {
 	return {
 		name: "vue-plugin",
-		setup(build: any) {
-			build.onLoad({ filter: /\.vue$/ }, async (args: any) => {
+		setup(build) {
+			build.onLoad({ filter: /\.vue$/ }, async (args) => {
 				const filename = args.path;
 				const source = await Bun.file(filename).text();
 				const id = `data-v-${createHash("sha256")
