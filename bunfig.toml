@@ -5,3 +5,12 @@
 # them drags the number without measuring anything. Client correctness
 # is guarded by `bun run typecheck` + browser E2E instead.
 coveragePathIgnorePatterns = ["src/client/**"]
+
+[lint]
+# typeAware = true   # also run the rules that need types
+
+[lint.rules]
+# Dulak deliberately carries scoped // @ts-nocheck headers in registry-copied
+# beUI files (see AGENTS.md "UI is beUI only"); biome's effective posture
+# allowed them, so keep them allowed here.
+"@typescript-eslint/ban-ts-comment" = "off"

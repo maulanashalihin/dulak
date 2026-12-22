@@ -21,7 +21,6 @@ updates:
           - "hono"
       dev:
         patterns:
-          - "@biomejs/*"
           - "@types/*"
           - "typescript"
           - "bun"

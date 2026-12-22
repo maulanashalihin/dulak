@@ -173,6 +173,7 @@ function TooltipRoot({
   const pointer = useTooltipPointer(anchor, followCursor);
 
   // An external ref can attach after this component renders; read it once it has.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: poll ref every render (guarded setExternal)
   useLayoutEffect(() => {
     if (!anchorRef) return;
     const element = anchorRef.current ?? null;

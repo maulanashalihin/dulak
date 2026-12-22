@@ -116,7 +116,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   // Close the mobile drawer on route change (menu buttons also close it on
   // select; this covers dropdown navigation and back/forward).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: intentional — run on every navigation
   useEffect(() => {
     setMobileOpen(false);
   }, [url]);

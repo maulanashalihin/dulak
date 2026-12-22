@@ -321,6 +321,7 @@ export function useTooltipPosition({
     return () => {
       stop();
       window.removeEventListener("scroll", onScroll, true);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- beUI: cleanup reads version.current intentionally
       version.current++;
       if (frame.current !== null) cancelAnimationFrame(frame.current);
       frame.current = null;
