@@ -102,7 +102,7 @@ export async function loadManifest(): Promise<InertiaAssets> {
 	try {
 		return JSON.parse(raw) as InertiaAssets;
 	} catch (e) {
-		throw new Error(`Corrupt manifest at ${MANIFEST_PATH}: ${String(e)}`);
+		throw new Error(`Corrupt manifest at ${MANIFEST_PATH}: ${String(e)}`, { cause: e });
 	}
 }
 

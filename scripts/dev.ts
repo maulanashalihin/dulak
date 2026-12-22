@@ -103,7 +103,7 @@ async function background(): Promise<void> {
 			console.error("Dev server exited unexpectedly. Logs:");
 			try {
 				console.error(readFileSync(LOG_FILE, "utf-8"));
-			} catch {}
+			} catch { /* ignore: best-effort cleanup */ }
 			removeLock();
 			process.exit(1);
 		}
@@ -115,14 +115,14 @@ async function background(): Promise<void> {
 				url = `http://localhost:${port}`;
 				break;
 			}
-		} catch {}
+		} catch { /* ignore: best-effort cleanup */ }
 	}
 
 	if (!url) {
 		console.error("Dev server did not become ready within 30s. Logs:");
 		try {
 			console.error(readFileSync(LOG_FILE, "utf-8"));
-		} catch {}
+		} catch { /* ignore: best-effort cleanup */ }
 		process.exit(1);
 	}
 
@@ -153,7 +153,7 @@ async function status(): Promise<void> {
 			console.log("Recent logs:");
 			for (const line of lines) console.log(`  ${line}`);
 		}
-	} catch {}
+	} catch { /* ignore: best-effort cleanup */ }
 }
 
 async function stop(): Promise<void> {
@@ -184,7 +184,7 @@ async function stop(): Promise<void> {
 		console.log("Server did not stop gracefully, sending SIGKILL...");
 		try {
 			process.kill(lock.pid, "SIGKILL");
-		} catch {}
+		} catch { /* ignore: best-effort cleanup */ }
 	}
 
 	removeLock();
@@ -220,7 +220,7 @@ async function logs(follow: boolean): Promise<void> {
 				}
 				lastSize = size;
 			}
-		} catch {}
+		} catch { /* ignore: best-effort cleanup */ }
 	}
 }
 

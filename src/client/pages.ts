@@ -15,6 +15,7 @@ import Profile from "./pages/Profile.svelte";
 import Register from "./pages/Register.svelte";
 import ResetPassword from "./pages/ResetPassword.svelte";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- pages have varying prop shapes
 type PageModule = { default: Component<any> };
 
 export const pages: Record<string, PageModule> = {

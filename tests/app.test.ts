@@ -70,7 +70,7 @@ function sessionCookie(res: Response): string {
 	return cookie ? cookie.split(";")[0]! : "";
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: test helper returns untyped JSON
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- test helper returns untyped JSON
 async function page(res: Response): Promise<any> {
 	return res.json();
 }

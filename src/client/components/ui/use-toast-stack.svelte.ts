@@ -13,6 +13,7 @@
 export function useToastStack(options = {}) {
 	const defaultDuration = options.defaultDuration ?? 4200
 	const limit = options.limit ?? 5
+	// eslint-disable-next-line prefer-const -- Svelte rune state: reassigned for reactivity
 	let toasts = $state([])
 	let seq = 0
 
