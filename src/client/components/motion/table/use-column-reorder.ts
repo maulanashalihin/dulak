@@ -33,6 +33,7 @@ export function useColumnReorder<T>({
     const present = new Set(resultKeys);
     columns.forEach((column, i) => {
       if (present.has(column.key)) return;
+      // eslint-disable-next-line no-useless-assignment -- overwritten in both branches below (beUI)
       let at = resultKeys.length;
       if (i === 0) {
         at = 0;

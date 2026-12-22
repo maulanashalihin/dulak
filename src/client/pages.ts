@@ -15,7 +15,7 @@ import Profile from "./pages/Profile";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
 
-// biome-ignore lint/suspicious/noExplicitAny: pages have varying prop shapes
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- pages have varying prop shapes
 type PageModule = { default: ComponentType<any> };
 
 export const pages: Record<string, PageModule> = {

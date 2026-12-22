@@ -289,6 +289,7 @@ export const AnimatedSidebar = forwardRef<HTMLElement, AnimatedSidebarProps>(
   },
 );
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- beUI: empty props interface retained for API symmetry
 export interface AnimatedSidebarTriggerProps
   extends ButtonHTMLAttributes<HTMLButtonElement> {}
 
@@ -328,6 +329,7 @@ export const AnimatedSidebarTrigger = forwardRef<
   );
 });
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- beUI: empty props interface retained for API symmetry
 export interface AnimatedSidebarCloseProps
   extends ButtonHTMLAttributes<HTMLButtonElement> {}
 
@@ -361,6 +363,7 @@ export const AnimatedSidebarClose = forwardRef<
   );
 });
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- beUI: empty props interface retained for API symmetry
 export interface AnimatedSidebarRailProps
   extends ButtonHTMLAttributes<HTMLButtonElement> {}
 
@@ -397,6 +400,7 @@ export const AnimatedSidebarRail = forwardRef<
   );
 });
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- beUI: empty props interface retained for API symmetry
 export interface AnimatedSidebarInsetProps
   extends HTMLMotionProps<"main"> {}
 
